@@ -1,0 +1,653 @@
+.wallPanel {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+/* Header */
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+.header h2 {
+  margin: 0 0 4px;
+  font-family: var(--font-display);
+  font-size: 1.38rem;
+  letter-spacing: -0.02em;
+}
+
+.sub {
+  margin: 0;
+  font-size: 0.87rem;
+  color: var(--muted);
+}
+
+.ratingBadge {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  box-shadow: inset 0 1px 0 var(--inner-highlight);
+}
+
+.stars3DRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  perspective: 400px;
+}
+
+.headerStar {
+  display: inline-flex;
+  color: color-mix(in srgb, var(--muted) 45%, transparent);
+  transform-style: preserve-3d;
+}
+
+.headerStarLit {
+  color: var(--amber);
+  filter: drop-shadow(0 2px 6px color-mix(in srgb, var(--amber) 40%, transparent));
+}
+
+.ratingNumbers {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.ratingNumbers strong {
+  font-size: 1.18rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.ratingNumbers span {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.landedBanner {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--sage-soft);
+  border: 1px solid color-mix(in srgb, var(--sage) 45%, var(--border));
+  color: var(--sage);
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+/* Scena Carusel 3D */
+.emptyStage {
+  padding: 28px 18px;
+  border-radius: 16px;
+  border: 1px dashed var(--border);
+  background: var(--surface-alt);
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.emptyStage p {
+  margin: 0;
+}
+
+.carouselShell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 8px 6px;
+  border-radius: 18px;
+  background:
+    radial-gradient(
+      ellipse at 50% 42%,
+      color-mix(in srgb, var(--amber) 11%, transparent) 0%,
+      transparent 62%
+    ),
+    radial-gradient(
+      ellipse at 50% 95%,
+      color-mix(in srgb, var(--accent) 10%, transparent) 0%,
+      transparent 58%
+    ),
+    var(--surface-alt);
+  border: 1px solid var(--border);
+  outline: none;
+}
+
+.carouselShell:focus-visible {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.carouselFloorGlow {
+  position: absolute;
+  left: 50%;
+  bottom: 46px;
+  width: min(440px, 78%);
+  height: 26px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, var(--accent) 24%, transparent) 0%,
+    transparent 74%
+  );
+  pointer-events: none;
+}
+
+.carouselViewport {
+  position: relative;
+  width: 100%;
+  min-height: 256px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 1200px;
+  transform-style: preserve-3d;
+  overflow: hidden;
+  padding: 12px 0 18px;
+}
+
+.reviewCard3D {
+  position: absolute;
+  width: min(450px, calc(100% - 28px));
+  min-height: 214px;
+  padding: 20px;
+  border-radius: 18px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: inset 0 1px 0 var(--inner-highlight), var(--shadow);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+  overflow: hidden;
+}
+
+.reviewCardActive {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  box-shadow:
+    inset 0 1px 0 var(--inner-highlight),
+    0 0 0 1px color-mix(in srgb, var(--amber) 24%, transparent),
+    0 20px 44px color-mix(in srgb, var(--accent) 16%, rgba(0, 0, 0, 0.16));
+}
+
+.reviewCardLanded {
+  animation: landedGlow 0.95s var(--ease-out-expo);
+}
+
+.reviewCardSide {
+  cursor: pointer;
+  filter: saturate(0.86);
+}
+
+.reviewCardSide:hover {
+  border-color: var(--accent);
+}
+
+.cardSheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at var(--mx, 50%) var(--my, 35%),
+    color-mix(in srgb, var(--amber) 14%, transparent) 0%,
+    transparent 56%
+  );
+  opacity: 0;
+  transition: opacity 0.24s ease;
+}
+
+.reviewCardActive:hover .cardSheen {
+  opacity: 1;
+}
+
+.cardTopRow {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.authorCluster {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.avatar3D {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface-alt));
+  border: 1px solid color-mix(in srgb, var(--accent) 38%, var(--border));
+  color: var(--accent-dark);
+  font-weight: 800;
+  font-size: 0.86rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.authorMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.authorLine {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.authorLine strong {
+  font-size: 0.95rem;
+  color: var(--text);
+}
+
+.newPill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--sage-soft);
+  color: var(--sage);
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.cardDate {
+  font-size: 0.77rem;
+  color: var(--muted);
+}
+
+.cardStars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--amber);
+  flex-shrink: 0;
+}
+
+.cardQuote {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.56;
+  color: var(--text);
+}
+
+.cardFooter {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.helpfulWrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.helpfulBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.79rem;
+  font-weight: 700;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  transition:
+    border-color var(--dur-fast) ease,
+    background-color var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    transform var(--dur-fast) var(--ease-spring);
+}
+
+.helpfulBtn:hover {
+  border-color: var(--accent);
+  color: var(--text);
+  transform: translateY(-1px);
+}
+
+.helpfulBtn:active {
+  transform: scale(0.95);
+}
+
+.helpfulActive {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-dark);
+}
+
+.sparkLayer {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.sparkStar {
+  position: absolute;
+  left: -6px;
+  top: -8px;
+  font-size: 0.85rem;
+  color: var(--amber);
+  text-shadow: 0 0 8px color-mix(in srgb, var(--amber) 55%, transparent);
+}
+
+.bringFrontHint {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+/* Navigare Carusel */
+.carouselNav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 2px 8px 8px;
+}
+
+.navArrow {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  font-size: 1.3rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    transform var(--dur-fast) var(--ease-spring);
+}
+
+.navArrow:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  transform: scale(1.08);
+}
+
+.navArrow:active {
+  transform: scale(0.94);
+}
+
+.dotsRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dot {
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  border-radius: 999px;
+  border: none;
+  background: color-mix(in srgb, var(--muted) 35%, transparent);
+  cursor: pointer;
+  transition:
+    transform var(--dur-fast) var(--ease-spring),
+    background-color var(--dur-fast) ease;
+}
+
+.dot:hover {
+  background: var(--accent);
+}
+
+.dotActive {
+  background: var(--accent);
+  transform: scale(1.32);
+}
+
+.counter {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Formular Recenzie */
+.formCard {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 16px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+}
+
+.formHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.formHeader h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.starPicker3D {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ratingWord {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--amber);
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--amber) 14%, var(--card));
+  border: 1px solid color-mix(in srgb, var(--amber) 32%, var(--border));
+}
+
+.starButtons {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  perspective: 500px;
+}
+
+.starBtn3D {
+  border: none;
+  background: transparent;
+  padding: 3px;
+  cursor: pointer;
+  color: color-mix(in srgb, var(--muted) 52%, transparent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transform-style: preserve-3d;
+}
+
+.starBtn3DActive {
+  color: var(--amber);
+  filter: drop-shadow(0 2px 6px color-mix(in srgb, var(--amber) 36%, transparent));
+}
+
+.formFields {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.nameInput,
+.textInput {
+  width: 100%;
+  padding: 11px 13px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  font: inherit;
+  font-size: 0.92rem;
+  background: var(--card);
+  color: var(--text);
+  transition: border-color var(--dur-fast) ease;
+}
+
+.nameInput:focus,
+.textInput:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.textInput {
+  resize: vertical;
+}
+
+.formFooter {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.flightHint {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.submitBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Avion de Hârtie 3D + Dâră luminoasă */
+.flightLayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 950px;
+  overflow: hidden;
+}
+
+.flightTrailSvg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--accent) 55%, transparent));
+}
+
+.paperPlane3D {
+  position: relative;
+  width: 74px;
+  height: 56px;
+  transform-style: preserve-3d;
+  filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.28));
+  will-change: transform, opacity;
+}
+
+.planeSvg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+@keyframes landedGlow {
+  0% {
+    box-shadow:
+      0 0 0 0 color-mix(in srgb, var(--sage) 60%, transparent),
+      var(--shadow-hover);
+  }
+  50% {
+    box-shadow:
+      0 0 0 12px color-mix(in srgb, var(--sage) 0%, transparent),
+      0 18px 42px color-mix(in srgb, var(--sage) 28%, transparent);
+  }
+  100% {
+    box-shadow:
+      inset 0 1px 0 var(--inner-highlight),
+      0 20px 44px color-mix(in srgb, var(--accent) 16%, rgba(0, 0, 0, 0.16));
+  }
+}
+
+@media (max-width: 640px) {
+  .carouselViewport {
+    min-height: 274px;
+  }
+
+  .reviewCard3D {
+    padding: 16px;
+  }
+
+  .ratingBadge {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reviewCard3D,
+  .paperPlane3D {
+    will-change: auto;
+  }
+}

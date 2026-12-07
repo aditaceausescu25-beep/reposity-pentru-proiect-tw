@@ -1,0 +1,306 @@
+.spotlight {
+  position: relative;
+  overflow: hidden;
+}
+
+.spotlight::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    420px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    color-mix(in srgb, var(--accent) 12%, transparent),
+    transparent 60%
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.32s ease;
+  z-index: 0;
+}
+
+.spotlight:hover::before {
+  opacity: 1;
+}
+
+.gaugeWrap {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.ringBox {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  flex-shrink: 0;
+}
+
+.ringSvg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.ringTrack {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 8;
+}
+
+.ringProgress {
+  fill: none;
+  stroke: var(--sage);
+  stroke-width: 8;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--sage) 40%, transparent));
+}
+
+.ringCenter {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.05;
+}
+
+.ringVal {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.ringUnit {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--sage);
+  letter-spacing: 0.02em;
+}
+
+.gaugeMeta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gaugeHead {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.gaugeEyebrow {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--sage);
+}
+
+.gaugeHeadline {
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.segmentBar {
+  display: flex;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  overflow: hidden;
+  gap: 2px;
+}
+
+.segVanzare,
+.segSchimb,
+.segDonatie {
+  display: block;
+  height: 100%;
+  transform-origin: left center;
+  border-radius: 999px;
+}
+
+.segVanzare {
+  background: var(--accent-solid);
+}
+
+.segSchimb {
+  background: var(--amber-solid);
+}
+
+.segDonatie {
+  background: var(--sage-solid);
+}
+
+.segmentLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.segmentLegend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.legDotVanzare,
+.legDotSchimb,
+.legDotDonatie {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.legDotVanzare {
+  background: var(--accent-solid);
+}
+
+.legDotSchimb {
+  background: var(--amber-solid);
+}
+
+.legDotDonatie {
+  background: var(--sage-solid);
+}
+
+/* SplitTextReveal */
+.splitText {
+  font-kerning: normal;
+}
+
+.splitWordGroup {
+  display: inline;
+}
+
+.splitWordMask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding-bottom: 0.1em;
+  margin-bottom: -0.1em;
+  padding-right: 0.04em;
+  margin-right: -0.04em;
+}
+
+.splitWordInner {
+  display: inline-block;
+  will-change: transform, opacity;
+}
+
+/* MagneticButton */
+.magnetic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  will-change: transform;
+}
+
+/* VelocityMarquee */
+.marqueeWrap {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface-alt) 68%, transparent);
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    #000000 7%,
+    #000000 93%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    #000000 7%,
+    #000000 93%,
+    transparent 100%
+  );
+}
+
+.marqueeTrack {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+
+.marqueeGroup {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.marqueeItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 20px;
+  padding-right: 20px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.marqueeSep {
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  transform: rotate(45deg);
+  background: var(--accent);
+  opacity: 0.85;
+  flex-shrink: 0;
+}
+
+.marqueeStatic {
+  -webkit-mask-image: none;
+  mask-image: none;
+  padding: 12px 16px;
+}
+
+.marqueeStaticList {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 10px 0;
+}
+
+/* ParallaxMedia */
+.parallaxOuter {
+  position: relative;
+  overflow: hidden;
+}
+
+.parallaxInner {
+  width: 100%;
+  height: 100%;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .magnetic,
+  .parallaxInner,
+  .marqueeTrack,
+  .splitWordInner {
+    transform: none !important;
+    will-change: auto;
+  }
+}

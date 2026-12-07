@@ -1,0 +1,1194 @@
+/* ==================== FULL-BLEED PORTAL TRACK ==================== */
+.fullBleedTrack {
+  position: relative;
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  min-height: 155vh;
+  margin-top: -16px;
+  margin-bottom: 28px;
+}
+
+.fullBleedTrack[data-reduced="true"] {
+  min-height: auto;
+}
+
+.portalStage {
+  position: sticky;
+  top: 76px;
+  height: calc(100vh - 88px);
+  min-height: 580px;
+  max-height: 820px;
+  width: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background:
+    radial-gradient(
+      ellipse 64% 62% at 62% 48%,
+      color-mix(in srgb, var(--accent) 13%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 52% 54% at 24% 76%,
+      color-mix(in srgb, var(--sage) 11%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 46% 42% at 84% 16%,
+      color-mix(in srgb, var(--amber) 11%, transparent),
+      transparent 68%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--card) 74%, var(--bg)) 0%,
+      color-mix(in srgb, var(--bg) 92%, var(--card)) 100%
+    );
+  border-top: 1px solid var(--glass-border);
+  border-bottom: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--inner-highlight),
+    0 24px 60px rgba(0, 0, 0, 0.08);
+  isolation: isolate;
+}
+
+.fullBleedTrack[data-reduced="true"] .portalStage {
+  position: relative;
+  top: auto;
+  height: auto;
+  min-height: 560px;
+  max-height: none;
+}
+
+/* ==================== FALLBACK TUNEL CSS + HALO AMBIENTAL ==================== */
+.ambientFallback {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+  transition: opacity 0.6s var(--ease-smooth);
+}
+
+.portalStage[data-webgl="active"] .ambientFallback {
+  opacity: 0.34;
+}
+
+.fallbackGlow {
+  position: absolute;
+  top: 50%;
+  left: 54%;
+  width: 340px;
+  height: 340px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--accent) 26%, transparent) 0%,
+    color-mix(in srgb, var(--amber) 14%, transparent) 44%,
+    transparent 74%
+  );
+  filter: blur(28px);
+}
+
+.fallbackTunnelRing1,
+.fallbackTunnelRing2,
+.fallbackTunnelRing3,
+.fallbackTunnelRing4 {
+  position: absolute;
+  top: 50%;
+  left: 54%;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.fallbackTunnelRing1 {
+  width: 220px;
+  height: 220px;
+  border: 1.5px solid color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+.fallbackTunnelRing2 {
+  width: 360px;
+  height: 360px;
+  border: 1.5px dashed color-mix(in srgb, var(--amber) 34%, transparent);
+}
+
+.fallbackTunnelRing3 {
+  width: 520px;
+  height: 520px;
+  border: 1px solid color-mix(in srgb, var(--sage) 32%, transparent);
+}
+
+.fallbackTunnelRing4 {
+  width: 700px;
+  height: 700px;
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+/* ==================== CANVAS THREE.JS ==================== */
+.webglCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0;
+  transition: opacity 0.65s var(--ease-smooth);
+}
+
+.portalStage[data-webgl="active"] .webglCanvas {
+  opacity: 1;
+}
+
+/* Veil fin pentru contrast WCAG AA în coloana stângă */
+.readabilityScrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--bg) 78%, transparent) 0%,
+    color-mix(in srgb, var(--bg) 42%, transparent) 44%,
+    transparent 72%
+  );
+}
+
+/* ==================== CORTINE & APERTURĂ PORTAL ==================== */
+.portalCurtainLeft,
+.portalCurtainRight {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 52px;
+  z-index: 5;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--glass-bg) 82%, var(--card)) 0%,
+    color-mix(in srgb, var(--bg) 72%, transparent) 50%,
+    color-mix(in srgb, var(--glass-bg) 82%, var(--card)) 100%
+  );
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  will-change: transform, opacity;
+}
+
+.portalCurtainLeft {
+  left: 0;
+  border-right: 1px solid color-mix(in srgb, var(--accent) 26%, var(--border));
+}
+
+.portalCurtainRight {
+  right: 0;
+  border-left: 1px solid color-mix(in srgb, var(--sage) 26%, var(--border));
+}
+
+.curtainRailLine {
+  width: 1px;
+  height: 54px;
+  background: linear-gradient(
+    180deg,
+    transparent,
+    color-mix(in srgb, var(--accent) 55%, var(--border)),
+    transparent
+  );
+}
+
+.curtainLabel {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--muted);
+  opacity: 0.85;
+  user-select: none;
+}
+
+.portalAperture {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(56vh, 460px);
+  height: min(56vh, 460px);
+  margin-left: calc(min(56vh, 460px) / -2);
+  margin-top: calc(min(56vh, 460px) / -2);
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--accent) 44%, transparent);
+  box-shadow:
+    0 0 60px color-mix(in srgb, var(--accent) 20%, transparent),
+    inset 0 0 50px color-mix(in srgb, var(--amber) 14%, transparent);
+  pointer-events: none;
+  z-index: 4;
+  will-change: transform, opacity;
+}
+
+.portalFlash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+  background: radial-gradient(
+    circle at 50% 50%,
+    color-mix(in srgb, var(--card) 82%, transparent) 0%,
+    color-mix(in srgb, var(--accent) 24%, transparent) 46%,
+    transparent 78%
+  );
+  will-change: opacity;
+}
+
+/* ==================== CONȚINUT PRINCIPAL ==================== */
+.stageInner {
+  position: relative;
+  z-index: 3;
+  flex: 1;
+  width: 100%;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 20px 68px 14px;
+  display: flex;
+  align-items: center;
+  min-height: 0;
+}
+
+.grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+  gap: clamp(24px, 3.6vw, 52px);
+  align-items: center;
+}
+
+/* ==================== COLOANA STÂNGĂ (EDITORIAL) ==================== */
+.editorial {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  min-width: 0;
+  will-change: transform, opacity;
+}
+
+.eyebrowRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.liveBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--accent-dark);
+  background: color-mix(in srgb, var(--accent-soft) 88%, var(--card));
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+  box-shadow: inset 0 1px 0 var(--inner-highlight);
+}
+
+.liveDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--online);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--online) 24%, transparent);
+  flex-shrink: 0;
+}
+
+.phaseTracker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--glass-bg) 82%, var(--card));
+  border: 1px solid var(--border);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-variant-numeric: tabular-nums;
+}
+
+.phaseStep {
+  transition: color 0.25s ease;
+}
+
+.phaseStepActive {
+  color: var(--accent-dark);
+}
+
+.phaseArrow {
+  opacity: 0.45;
+}
+
+.headline {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 4.4vw, 3.6rem);
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+  color: var(--text);
+  max-width: 14.5ch;
+}
+
+.lineMask {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
+}
+
+.headlineLine {
+  display: block;
+  will-change: transform, opacity;
+}
+
+.headlineAccent {
+  font-style: italic;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.subtitle {
+  margin: 0;
+  max-width: 48ch;
+  font-size: 0.98rem;
+  line-height: 1.56;
+  color: var(--muted);
+}
+
+.ctaRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 2px;
+}
+
+.primaryCta {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 13px 24px;
+  border-radius: 13px;
+  font-size: 0.96rem;
+  font-weight: 700;
+}
+
+.secondaryBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 20px;
+  border-radius: 13px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--glass-bg) 84%, var(--card));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.94rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 var(--inner-highlight), var(--shadow);
+  transition:
+    transform 0.22s var(--ease-spring),
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    box-shadow 0.24s ease;
+}
+
+.secondaryBtn:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--accent) 46%, var(--border));
+  background: color-mix(in srgb, var(--card) 92%, var(--accent-soft));
+  box-shadow: var(--shadow-hover);
+}
+
+.secondaryBtn:active {
+  transform: translateY(0) scale(0.97);
+}
+
+/* ==================== BANDĂ COMPACTĂ IMPACT LIVE ==================== */
+.impactBand {
+  width: 100%;
+  max-width: 496px;
+  margin-top: 4px;
+  padding: 12px 15px;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: color-mix(in srgb, var(--glass-bg) 86%, var(--card));
+  backdrop-filter: blur(14px) saturate(1.15);
+  -webkit-backdrop-filter: blur(14px) saturate(1.15);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-glass);
+}
+
+.impactRingBox {
+  position: relative;
+  width: 54px;
+  height: 54px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.impactRingSvg {
+  width: 54px;
+  height: 54px;
+  transform: rotate(-90deg);
+}
+
+.impactRingTrack {
+  fill: none;
+  stroke: color-mix(in srgb, var(--sage) 18%, var(--border));
+  stroke-width: 5;
+}
+
+.impactRingFill {
+  fill: none;
+  stroke: var(--sage);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.impactRingCenter {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--sage);
+}
+
+.impactBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.impactTopLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.impactCo2 {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.impactActivePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--sage);
+  background: var(--sage-soft);
+  border: 1px solid color-mix(in srgb, var(--sage) 24%, transparent);
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+
+.impactBar {
+  height: 6px;
+  width: 100%;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--border) 75%, transparent);
+  overflow: hidden;
+  display: flex;
+  gap: 2px;
+}
+
+.segVanzare,
+.segSchimb,
+.segDonatie {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transform-origin: left center;
+}
+
+.segVanzare {
+  background: var(--accent-solid);
+}
+
+.segSchimb {
+  background: var(--amber-solid);
+}
+
+.segDonatie {
+  background: var(--sage-solid);
+}
+
+.impactLegend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.legItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.legDotVanzare,
+.legDotSchimb,
+.legDotDonatie {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.legDotVanzare {
+  background: var(--accent-solid);
+}
+
+.legDotSchimb {
+  background: var(--amber-solid);
+}
+
+.legDotDonatie {
+  background: var(--sage-solid);
+}
+
+/* ==================== COLOANA DREAPTĂ (3D PRODUCT CARD DECK) ==================== */
+.deckCol {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  will-change: transform, opacity;
+}
+
+.deckHeader {
+  width: 100%;
+  max-width: 390px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.deckTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.deckCounter {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--glass-bg) 82%, var(--card));
+  border: 1px solid var(--border);
+}
+
+.deckPerspective {
+  position: relative;
+  width: 100%;
+  max-width: 470px;
+  height: 364px;
+  perspective: 1200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  outline: none;
+}
+
+.deckTiltStage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.deckCardSlot {
+  position: absolute;
+  width: 298px;
+  max-width: calc(100% - 28px);
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+}
+
+.deckCard {
+  position: relative;
+  width: 100%;
+  border-radius: 22px;
+  padding: 10px;
+  background: color-mix(in srgb, var(--glass-bg) 92%, var(--card));
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-glass);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  cursor: pointer;
+  color: var(--text);
+  transition:
+    border-color 0.25s ease,
+    box-shadow 0.28s var(--ease-smooth),
+    transform 0.25s var(--ease-spring);
+}
+
+.deckCardActive .deckCard {
+  border-color: color-mix(in srgb, var(--accent) 36%, var(--glass-border));
+  box-shadow:
+    inset 0 1px 0 var(--inner-highlight),
+    0 18px 46px rgba(0, 0, 0, 0.16),
+    0 0 0 1px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.deckCardActive .deckCard:hover {
+  border-color: color-mix(in srgb, var(--accent) 56%, var(--glass-border));
+  box-shadow: var(--shadow-hover);
+}
+
+.deckCardSide .deckCard:hover {
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--border));
+}
+
+.deckMediaWrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 15px;
+  overflow: hidden;
+  background: var(--surface-alt);
+}
+
+.deckMedia {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.55s var(--ease-out-expo);
+}
+
+.deckCardActive .deckCard:hover .deckMedia {
+  transform: scale(1.06);
+}
+
+.deckMediaVignette {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    rgba(24, 21, 19, 0.58) 0%,
+    rgba(24, 21, 19, 0.08) 54%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+.deckBadgeLeft {
+  position: absolute;
+  top: 9px;
+  left: 9px;
+  z-index: 2;
+}
+
+.deckBadge {
+  font-size: 0.66rem;
+  padding: 4px 9px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+.deckCo2Pill {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #ffffff;
+  background: rgba(20, 18, 17, 0.82);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-variant-numeric: tabular-nums;
+}
+
+.deckCo2Icon {
+  color: var(--toast-ok);
+}
+
+.deckBody {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 0 4px 2px;
+}
+
+.deckProdTitle {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.24;
+  letter-spacing: -0.015em;
+  color: var(--text);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 2.48em;
+}
+
+.deckMetaRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.deckPrice {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--accent-dark);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.deckZone {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--muted);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.deckActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 78%, transparent);
+}
+
+.deckQuickHint {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface-alt) 80%, transparent);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s var(--ease-spring);
+}
+
+.deckQuickHint:hover {
+  border-color: color-mix(in srgb, var(--accent) 44%, var(--border));
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+  transform: translateY(-1px);
+}
+
+.deckLink3d {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 9px;
+  text-decoration: none;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #ffffff;
+  background: var(--accent-solid);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent-solid) 28%, transparent);
+  transition:
+    background-color 0.2s ease,
+    transform 0.2s var(--ease-spring),
+    box-shadow 0.22s ease;
+}
+
+.deckLink3d:hover {
+  background: var(--accent-solid-hover);
+  color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--accent-solid) 36%, transparent);
+}
+
+.deckControls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.deckNavBtn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--glass-bg) 88%, var(--card));
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition:
+    transform 0.2s var(--ease-spring),
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.deckNavBtn:hover {
+  transform: scale(1.08);
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--border));
+  background: var(--card);
+}
+
+.deckNavBtn:active {
+  transform: scale(0.94);
+}
+
+.deckDots {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--glass-bg) 78%, var(--card));
+  border: 1px solid var(--border);
+}
+
+.deckDot {
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--muted) 42%, transparent);
+  cursor: pointer;
+  transition:
+    width 0.26s var(--ease-out-expo),
+    background-color 0.22s ease,
+    transform 0.2s ease;
+}
+
+.deckDot:hover {
+  background: var(--accent);
+}
+
+.deckDotActive {
+  width: 22px;
+  background: var(--accent-solid);
+}
+
+.deckEmptyFallback {
+  width: 298px;
+  height: 324px;
+  border-radius: 22px;
+  padding: 18px;
+  background: color-mix(in srgb, var(--glass-bg) 88%, var(--card));
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-glass);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+/* ==================== BARĂ PROGRES PORTAL (FOOTER) ==================== */
+.stageFooter {
+  position: relative;
+  z-index: 4;
+  width: 100%;
+  border-top: 1px solid color-mix(in srgb, var(--border) 68%, transparent);
+  background: color-mix(in srgb, var(--glass-bg) 72%, var(--card));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.stageFooterInner {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 11px 68px 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.thresholdHint {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.thresholdDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.progressCluster {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-left: auto;
+}
+
+.progressTrack {
+  position: relative;
+  width: 150px;
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--border) 86%, transparent);
+  overflow: hidden;
+}
+
+.progressFill {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  transform-origin: left center;
+  background: linear-gradient(90deg, var(--accent), var(--amber), var(--sage));
+}
+
+.scrollHint {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+/* ==================== RESPONSIVE <= 1120px ==================== */
+@media (max-width: 1120px) {
+  .portalCurtainLeft,
+  .portalCurtainRight {
+    width: 34px;
+  }
+
+  .stageInner {
+    padding: 18px 46px 14px;
+  }
+
+  .stageFooterInner {
+    padding: 11px 46px 13px;
+  }
+
+  .deckCardSlot {
+    width: 276px;
+  }
+}
+
+/* ==================== RESPONSIVE <= 920px (COMPACT, NATURAL PE MOBIL) ==================== */
+@media (max-width: 920px) {
+  .fullBleedTrack {
+    min-height: auto;
+    margin-top: -8px;
+    margin-bottom: 20px;
+  }
+
+  .portalStage {
+    position: relative;
+    top: auto;
+    height: auto;
+    min-height: auto;
+    max-height: none;
+  }
+
+  .portalCurtainLeft,
+  .portalCurtainRight,
+  .portalAperture {
+    display: none;
+  }
+
+  .readabilityScrim {
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--bg) 82%, transparent) 0%,
+      color-mix(in srgb, var(--bg) 56%, transparent) 55%,
+      color-mix(in srgb, var(--bg) 82%, transparent) 100%
+    );
+  }
+
+  .stageInner {
+    padding: 24px 20px 26px;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+
+  .editorial {
+    gap: 14px;
+  }
+
+  .phaseTracker {
+    display: none;
+  }
+
+  .headline {
+    font-size: clamp(1.9rem, 7.6vw, 2.6rem);
+    max-width: none;
+  }
+
+  .impactBand {
+    max-width: none;
+  }
+
+  .deckPerspective {
+    height: 356px;
+    max-width: 100%;
+  }
+
+  .deckCardSlot {
+    width: min(292px, calc(100vw - 64px));
+  }
+
+  .stageFooter {
+    display: none;
+  }
+}
+
+@media (max-width: 540px) {
+  .stageInner {
+    padding: 20px 14px 22px;
+  }
+
+  .ctaRow {
+    width: 100%;
+  }
+
+  .primaryCta,
+  .secondaryBtn {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 12px 16px;
+  }
+
+  .impactBand {
+    padding: 11px 12px;
+    gap: 11px;
+  }
+
+  .deckPerspective {
+    height: 344px;
+  }
+
+  .deckCardSlot {
+    width: min(274px, calc(100vw - 44px));
+  }
+}
+
+@media (max-width: 420px) {
+  .deckActions {
+    flex-wrap: wrap;
+  }
+
+  .deckQuickHint,
+  .deckLink3d {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fullBleedTrack {
+    min-height: auto;
+  }
+
+  .portalStage {
+    position: relative;
+    top: auto;
+    height: auto;
+    min-height: 520px;
+    max-height: none;
+  }
+
+  .editorial,
+  .deckCol,
+  .deckCardSlot,
+  .headlineLine,
+  .portalCurtainLeft,
+  .portalCurtainRight,
+  .portalAperture,
+  .portalFlash {
+    will-change: auto;
+  }
+}

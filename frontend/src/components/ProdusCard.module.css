@@ -1,48 +1,248 @@
 .card {
   position: relative;
-  display: grid;
-  grid-template-columns: 235px 1fr;
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  overflow: hidden;
-  box-shadow: var(--shadow);
-  transition:
-    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.22s ease;
+  display: flex;
+  flex-direction: column;
+  list-style: none;
+  perspective: 1100px;
 }
 
-.card::before {
+.cardSurface {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  transform-style: preserve-3d;
+  box-shadow: inset 0 1px 0 var(--inner-highlight), var(--shadow);
+  transition:
+    transform 0.42s var(--ease-out-expo),
+    box-shadow 0.3s var(--ease-smooth),
+    border-color 0.24s ease,
+    opacity 0.3s ease;
+}
+
+/* Bordură luminoasă animată ce urmărește cursorul */
+.glowBorder {
+  position: absolute;
+  inset: -1px;
+  border-radius: 20px;
+  padding: 1.5px;
+  background: radial-gradient(
+    260px circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(in srgb, var(--accent) 90%, #ffffff 10%),
+    color-mix(in srgb, var(--amber) 55%, transparent) 42%,
+    transparent 74%
+  );
+  -webkit-mask:
+    linear-gradient(#ffffff 0 0) content-box,
+    linear-gradient(#ffffff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#ffffff 0 0) content-box,
+    linear-gradient(#ffffff 0 0);
+  mask-composite: exclude;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 5;
+  transform: translateZ(1px);
+  transition: opacity 0.28s ease;
+}
+
+:global(:root[data-theme="dark"]) .glowBorder {
+  background: radial-gradient(
+    280px circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(in srgb, var(--accent) 95%, #ffffff 15%),
+    color-mix(in srgb, var(--sage) 45%, transparent) 46%,
+    transparent 76%
+  );
+}
+
+/* Reflexie speculară vizibilă în ambele teme */
+.specularLayer {
+  position: absolute;
+  inset: 0;
+  border-radius: 19px;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      270px circle at var(--mx, 50%) var(--my, 50%),
+      rgba(255, 255, 255, 0.42),
+      rgba(255, 255, 255, 0.1) 38%,
+      transparent 68%
+    ),
+    linear-gradient(
+      125deg,
+      transparent 20%,
+      rgba(255, 255, 255, 0.26) 48%,
+      transparent 74%
+    );
+  background-position:
+    0 0,
+    calc((var(--mx, 50%) - 50%) * 1.45) calc((var(--my, 50%) - 50%) * 1.45);
+  background-size: 100% 100%, 175% 175%;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+  z-index: 4;
+  transform: translateZ(1px);
+}
+
+:global(:root[data-theme="dark"]) .specularLayer {
+  background:
+    radial-gradient(
+      290px circle at var(--mx, 50%) var(--my, 50%),
+      rgba(255, 248, 240, 0.2),
+      rgba(242, 132, 102, 0.09) 42%,
+      transparent 70%
+    ),
+    linear-gradient(
+      125deg,
+      transparent 22%,
+      rgba(255, 248, 240, 0.14) 48%,
+      transparent 72%
+    );
+  background-position:
+    0 0,
+    calc((var(--mx, 50%) - 50%) * 1.45) calc((var(--my, 50%) - 50%) * 1.45);
+  background-size: 100% 100%, 175% 175%;
+}
+
+.ambientGlowLayer {
+  position: absolute;
+  inset: 0;
+  border-radius: 19px;
+  overflow: hidden;
+  background: radial-gradient(
+    360px circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(in srgb, var(--accent) 13%, transparent),
+    transparent 64%
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+  z-index: 1;
+}
+
+.card:hover .cardSurface {
+  border-color: color-mix(in srgb, var(--accent) 68%, var(--border));
+  box-shadow:
+    inset 0 1px 0 var(--inner-highlight),
+    0 14px 36px color-mix(in srgb, var(--accent) 14%, transparent),
+    var(--shadow-hover);
+}
+
+.card:hover .ambientGlowLayer,
+.card:hover .glowBorder {
+  opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cardSurface {
+    transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    will-change: transform;
+  }
+
+  .card:hover .cardSurface {
+    transition:
+      transform 0.12s ease-out,
+      box-shadow 0.3s var(--ease-smooth),
+      border-color 0.24s ease,
+      opacity 0.3s ease;
+  }
+
+  .card:hover .specularLayer {
+    opacity: 1;
+  }
+
+  .card:hover .topOverlays,
+  .card:hover .bottomOverlays {
+    transform: translateZ(18px);
+  }
+
+  .card:hover .title,
+  .card:hover .price {
+    transform: translateZ(12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cardSurface,
+  .topOverlays,
+  .bottomOverlays,
+  .title,
+  .price {
+    transform: none !important;
+    will-change: auto;
+  }
+
+  .specularLayer,
+  .glowBorder {
+    opacity: 0 !important;
+  }
+}
+
+.mediaWrap {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 19px 19px 0 0;
+  background: var(--surface-alt);
+  transform-style: preserve-3d;
+}
+
+.imageClip {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  overflow: hidden;
+}
+
+.imageClip::before {
   content: "";
   position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 4px;
-  background: var(--accent);
-  transform: scaleY(0);
-  transform-origin: center;
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(28, 25, 23, 0.24) 0%,
+    transparent 30%,
+    transparent 66%,
+    rgba(28, 25, 23, 0.34) 100%
+  );
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  pointer-events: none;
   z-index: 2;
 }
 
-.card:hover {
-  transform: translateY(-5px) scale(1.008);
-  border-color: var(--accent);
-  box-shadow: var(--shadow-hover);
-}
-
-.card:hover::before {
-  transform: scaleY(1);
-}
-
 .imageBox {
-  position: relative;
   display: block;
-  min-height: 175px;
-  background: var(--surface-alt);
-  overflow: hidden;
+  width: 100%;
+  height: 100%;
+}
+
+.imageBox::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(
+    115deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.24) 50%,
+    transparent 100%
+  );
+  transform: translateX(-165%) skewX(-18deg);
+  pointer-events: none;
+  transition: transform 0.65s var(--ease-out-expo);
+}
+
+.card:hover .imageBox::after {
+  transform: translateX(275%) skewX(-18deg);
 }
 
 .image {
@@ -50,11 +250,14 @@
   height: 100%;
   object-fit: cover;
   display: block;
-  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    transform 0.55s var(--ease-out-expo),
+    filter 0.35s ease,
+    opacity 0.35s ease;
 }
 
 .card:hover .image {
-  transform: scale(1.08);
+  transform: scale(1.07);
 }
 
 .imagePlaceholder {
@@ -67,41 +270,181 @@
   font-size: 0.85rem;
 }
 
-.imageBadge {
+.topOverlays {
   position: absolute;
+  top: 12px;
   left: 12px;
+  right: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 6;
+  transition: transform 0.36s var(--ease-out-expo);
+}
+
+.imageBadge {
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+}
+
+.ecoOverlay {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(28, 25, 23, 0.82);
+  color: var(--toast-ok);
+  backdrop-filter: blur(8px);
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.bottomOverlays {
+  position: absolute;
   bottom: 12px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+  left: 12px;
+  right: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 6;
+  transition: transform 0.36s var(--ease-out-expo);
+}
+
+.reservedBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(28, 25, 23, 0.86);
+  color: var(--reserved-ink);
+  font-size: 0.72rem;
+  font-weight: 700;
+  backdrop-filter: blur(8px);
+  animation: reservedGlow 2.4s ease-in-out infinite;
+}
+
+.overlayBtns {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.overlayActionBtn,
+.heartBtn {
+  position: relative;
+  overflow: visible;
+  pointer-events: auto;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(28, 25, 23, 0.74);
+  color: #ffffff;
+  backdrop-filter: blur(10px);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.heartBurstLayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.heartParticle {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.particle_danger {
+  background: var(--danger);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--danger) 80%, transparent);
+}
+
+.particle_accent {
+  background: var(--accent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 80%, transparent);
+}
+
+.particle_amber {
+  background: var(--amber);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--amber) 80%, transparent);
+}
+
+.overlayActionBtn:hover {
+  background: var(--accent-solid);
+  border-color: var(--accent-solid);
+}
+
+.heartBtn:hover {
+  background: var(--danger-solid);
+  border-color: var(--danger-solid);
+}
+
+.heartActive {
+  background: var(--danger-solid);
+  border-color: var(--danger-solid);
+  color: #ffffff;
+}
+
+.iconFlex {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .content {
-  padding: 18px 22px;
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  min-width: 0;
+  padding: 16px 18px 16px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
   gap: 10px;
+  transform-style: preserve-3d;
 }
 
 .topRow {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 16px;
+  gap: 12px;
+  transform-style: preserve-3d;
 }
 
 .titleBlock {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
+  transform-style: preserve-3d;
 }
 
 .title {
-  font-size: 1.18rem;
+  font-size: 1.08rem;
   font-weight: 700;
   letter-spacing: -0.02em;
+  line-height: 1.25;
   color: var(--text);
   text-decoration: none;
-  transition: color 0.18s ease;
+  overflow-wrap: anywhere;
+  transition: color 0.18s ease, transform 0.36s var(--ease-out-expo);
 }
 
 .card:hover .title {
@@ -114,21 +457,21 @@
 }
 
 .done .image {
-  filter: grayscale(75%);
-  opacity: 0.65;
+  filter: grayscale(78%);
+  opacity: 0.62;
 }
 
 .metaRow {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
 .statusPill {
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   font-weight: 700;
-  padding: 2px 9px;
+  padding: 2px 8px;
   border-radius: 999px;
   background: var(--sage-soft);
   color: var(--sage);
@@ -140,166 +483,112 @@
 }
 
 .location {
-  font-size: 0.84rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.8rem;
   color: var(--muted);
 }
 
 .price {
-  font-size: 1.25rem;
+  font-size: 1.15rem;
   font-weight: 800;
   color: var(--text);
   white-space: nowrap;
   letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  transition: transform 0.36s var(--ease-out-expo);
 }
 
 .desc {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: 0.87rem;
   color: var(--muted);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  flex: 1;
 }
 
 .bottomRow {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
   padding-top: 12px;
-  border-top: 1px dashed var(--border);
+  margin-top: 2px;
+  border-top: 1px solid var(--border);
 }
 
-.toggleLabel {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 0.83rem;
-  color: var(--muted);
-  cursor: pointer;
-}
-
-.toggleLabel input {
-  accent-color: var(--accent);
-  width: 16px;
-  height: 16px;
-  cursor: pointer;
-}
-
-.actions {
+.primaryActions {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
 }
 
+.cartBtn,
+.inCartBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 8px 13px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background-color 0.18s ease, box-shadow 0.2s ease, border-color 0.18s ease;
+}
+
 .cartBtn {
   border: none;
-  background: var(--accent);
+  background: var(--accent-solid);
   color: #ffffff;
-  font: inherit;
-  font-size: 0.84rem;
-  font-weight: 700;
-  padding: 8px 14px;
-  border-radius: 9px;
-  cursor: pointer;
-  transition: background 0.16s ease, transform 0.15s ease;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent-solid) 26%, transparent);
 }
 
 .cartBtn:hover {
-  background: var(--accent-dark);
-  transform: scale(1.03);
+  background: var(--accent-solid-hover);
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--accent-solid) 36%, transparent);
+}
+
+.cartFlash {
+  background: var(--sage-solid);
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--sage-solid) 35%, transparent);
 }
 
 .inCartBtn {
   border: 1px solid var(--accent);
   background: var(--accent-soft);
   color: var(--accent-dark);
-  font: inherit;
-  font-size: 0.84rem;
+}
+
+.doneTag {
+  font-size: 0.8rem;
   font-weight: 700;
-  padding: 7px 13px;
-  border-radius: 9px;
-  cursor: pointer;
-  transition: transform 0.15s ease;
-}
-
-.inCartBtn:hover {
-  transform: scale(1.03);
-}
-
-.heartBtn {
-  border: 1px solid var(--border);
+  color: var(--muted);
+  padding: 6px 10px;
+  border-radius: 8px;
   background: var(--surface-alt);
-  color: var(--text);
-  width: 36px;
-  height: 36px;
-  border-radius: 9px;
-  font-size: 1.15rem;
-  line-height: 1;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.16s ease;
-}
-
-.heartBtn:hover {
-  border-color: var(--danger);
-  color: var(--danger);
-  transform: scale(1.08);
-}
-
-.heartActive {
-  color: var(--danger);
-  border-color: var(--danger);
-  background: var(--error-bg);
-}
-
-@media (max-width: 720px) {
-  .card {
-    grid-template-columns: 1fr;
-  }
-
-  .imageBox {
-    height: 195px;
-  }
-}
-.reservedBadge {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  padding: 4px 9px;
-  border-radius: 999px;
-  background: rgba(28, 25, 23, 0.82);
-  color: #fde68a;
-  font-size: 0.72rem;
-  font-weight: 700;
-  backdrop-filter: blur(6px);
-}
-
-.ecoPill {
-  font-size: 0.74rem;
-  font-weight: 700;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--sage-soft);
-  color: var(--sage);
 }
 
 .compareBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   border: 1px solid var(--border);
   background: var(--surface-alt);
   color: var(--muted);
-  border-radius: 9px;
-  padding: 7px 11px;
+  border-radius: 10px;
+  padding: 7px 10px;
   font: inherit;
   font-size: 0.8rem;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease;
 }
 
 .compareBtn:hover {
@@ -311,4 +600,105 @@
   background: var(--accent-soft);
   border-color: var(--accent);
   color: var(--accent-dark);
+}
+
+.adminActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.toggleLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.toggleLabel input {
+  accent-color: var(--accent-solid);
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+}
+
+.deleteIconBtn {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    border-color 0.18s ease,
+    background-color 0.18s ease,
+    color 0.18s ease,
+    transform 0.2s var(--ease-spring);
+}
+
+.deleteIconBtn:hover {
+  border-color: var(--danger-solid);
+  background: var(--danger-solid);
+  color: #ffffff;
+  transform: scale(1.06);
+}
+
+.deleteIconBtn:active {
+  transform: scale(0.92);
+}
+
+@keyframes reservedGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(253, 230, 138, 0.45); }
+  50% { box-shadow: 0 0 0 7px rgba(253, 230, 138, 0); }
+}
+
+/* Fly-to-Cart Portal Token */
+.flyToken {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent-solid);
+  color: #ffffff;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--accent-solid) 32%, transparent),
+    0 12px 28px color-mix(in srgb, var(--accent-solid) 48%, transparent);
+  pointer-events: none;
+  z-index: 120;
+  will-change: transform, opacity;
+}
+
+.flyTokenImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Etapa 10: eticheta categoriei din MariaDB (JOIN) */
+.categorieBadge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(24, 22, 21, 0.78);
+  color: #f6f5f2;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(8px);
 }

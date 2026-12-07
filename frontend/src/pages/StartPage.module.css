@@ -1,0 +1,246 @@
+.viewport {
+  position: relative;
+  height: 100vh;
+  min-height: 100vh;
+  width: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  perspective: 1200px;
+  isolation: isolate;
+}
+
+.stageShell {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  transform-style: preserve-3d;
+  transform-origin: center center;
+  will-change: transform, opacity;
+}
+
+/* Halo atmosferic arhitectural discret din spatele pavilionului 3D */
+.stageGlow {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      52% 54% at 50% 48%,
+      color-mix(in srgb, var(--amber) 9%, transparent) 0%,
+      color-mix(in srgb, var(--surface-alt) 24%, transparent) 46%,
+      transparent 78%
+    ),
+    radial-gradient(
+      38% 36% at 20% 82%,
+      color-mix(in srgb, var(--sage) 7%, transparent) 0%,
+      transparent 72%
+    );
+}
+
+/* Canvas 3D interactiv full-bleed */
+.canvasLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  touch-action: manipulation;
+}
+
+.canvasMount {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.canvasMount canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Buton accesibil pentru tastatură / screen-reader (invizibil vizual până la focus) */
+.srOnlyEnterBtn {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.srOnlyEnterBtn:focus-visible {
+  width: auto;
+  height: auto;
+  margin: 0;
+  overflow: visible;
+  clip: auto;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 10;
+  padding: 12px 22px;
+  border-radius: 999px;
+  background: var(--accent-solid);
+  color: #ffffff;
+  font: inherit;
+  font-weight: 700;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+}
+
+.metricIconAccent {
+  color: var(--accent);
+}
+
+.metricIconSage {
+  color: var(--sage);
+}
+
+/* Fallback elegant fără WebGL — Fațadă ilustrată interactivă */
+.fallbackStage {
+  position: relative;
+  z-index: 4;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.fallbackShopCard {
+  width: min(460px, 100%);
+  border-radius: 24px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: var(--shadow-glass);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.fallbackAwning {
+  width: 100%;
+  height: 22px;
+  background: linear-gradient(180deg, #272320 0%, #1c1917 100%);
+  border-bottom: 2px solid #b5915a;
+}
+
+.fallbackSign {
+  margin-top: 18px;
+  padding: 8px 24px;
+  border-radius: 6px;
+  background: #1a1715;
+  color: #f3eee5;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  border: 1px solid rgba(181, 145, 90, 0.65);
+}
+
+.fallbackFacade {
+  width: 100%;
+  padding: 20px 24px 24px;
+  display: grid;
+  grid-template-columns: 1fr 124px 1fr;
+  gap: 14px;
+  align-items: end;
+}
+
+.fallbackWindow {
+  height: 112px;
+  border-radius: 14px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--amber) 16%, var(--surface-alt)) 0%,
+    var(--surface-alt) 100%
+  );
+  border: 2px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px;
+  text-align: center;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.fallbackDoorBtn {
+  height: 158px;
+  border-radius: 14px 14px 4px 4px;
+  border: 2px solid color-mix(in srgb, var(--amber) 65%, var(--border));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--amber) 34%, var(--accent-solid)) 0%,
+    var(--accent-solid) 100%
+  );
+  color: #ffffff;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 8px;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 800;
+  box-shadow: 0 12px 26px color-mix(in srgb, var(--accent-solid) 32%, transparent);
+  transition: transform 0.25s var(--ease-spring), box-shadow 0.25s ease;
+}
+
+.fallbackDoorBtn:hover {
+  transform: translateY(-3px) scale(1.03);
+  box-shadow: 0 18px 34px color-mix(in srgb, var(--accent-solid) 44%, transparent);
+}
+
+/* Tranziție atmosferică adaptată temei (light/dark) la intrarea pe ușă */
+.enterGoldenFlash {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 50% 52%,
+    color-mix(in srgb, var(--accent) 18%, var(--surface-elevated)) 0%,
+    color-mix(in srgb, var(--surface-alt) 78%, var(--bg)) 46%,
+    var(--bg) 84%
+  );
+}
+
+@media (max-width: 560px) {
+  .fallbackFacade {
+    grid-template-columns: 1fr;
+  }
+
+  .fallbackWindow {
+    height: auto;
+    flex-direction: row;
+    padding: 12px;
+  }
+
+  .fallbackDoorBtn {
+    height: 120px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stageShell {
+    will-change: auto;
+  }
+}

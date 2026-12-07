@@ -1,13 +1,23 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { AnimatePresence, motion } from "framer-motion";
 import RomaniaMap from "@svg-maps/romania";
 import {
   CODURI_JUDETE,
+  EASE_EXPO,
   ETICHETE_LABEL,
+  SPRING_SNAPPY,
   calculeazaImpactEco,
   detecteazaJudet,
   normalizeazaJudet,
 } from "../constants.js";
+import {
+  IconArrowRight,
+  IconCart,
+  IconLeaf,
+  IconMap,
+  IconMapPin,
+} from "./Icons.jsx";
 import styles from "./HartaProduse.module.css";
 
 const HARTA = RomaniaMap?.locations ? RomaniaMap : RomaniaMap?.default;
@@ -236,12 +246,18 @@ export default function HartaProduse({ produse, onAdaugaInCos }) {
     : null;
   const numarInHover = hoverJudet ? (grupatePeJudet[hoverJudet]?.length ?? 0) : 0;
 
+  const numarJudeteCuAnunturi = Object.keys(grupatePeJudet).length;
+
   return (
     <div className={styles.wrap}>
       <div className={styles.mapCard}>
         <div className={styles.mapTopBar}>
           <span className={styles.mapTitle}>
-            🗺️ România — {Object.keys(grupatePeJudet).length} județe cu anunțuri
+            <IconMap size={16} />
+            <span>
+              România — {numarJudeteCuAnunturi}{" "}
+              {numarJudeteCuAnunturi === 1 ? "județ" : "județe"} cu anunțuri
+            </span>
           </span>
           <span className={styles.hoverBadge}>
             {judetHoverInfo
@@ -295,7 +311,7 @@ export default function HartaProduse({ produse, onAdaugaInCos }) {
               })}
             </svg>
 
-            {judete.map((j) => {
+            {judete.map((j, pinIdx) => {
               const lista = grupatePeJudet[j.key];
               if (!lista || lista.length === 0) return null;
 
@@ -307,13 +323,21 @@ export default function HartaProduse({ produse, onAdaugaInCos }) {
                 <button
                   key={`pin-${j.key}`}
                   type="button"
-                  style={{ left: `${j.pctX}%`, top: `${j.pctY}%` }}
+                  style={{
+                    left: `${j.pctX}%`,
+                    top: `${j.pctY}%`,
+                    "--pin-delay": `${(pinIdx % 12) * 45}ms`,
+                  }}
                   className={`${styles.pin} ${
                     unic ? styles[`pin_${etichetaKey}`] ?? "" : styles.pinCluster
                   } ${esteActiv ? styles.pinActive : ""}`}
                   onMouseEnter={() => setHoverJudet(j.key)}
                   onMouseLeave={() => setHoverJudet(null)}
                   onClick={() => setSelectatId(lista[0].id)}
+                  aria-pressed={esteActiv}
+                  aria-label={`${j.nume}, ${lista.length} ${
+                    lista.length === 1 ? "anunț" : "anunțuri"
+                  }`}
                   title={`${j.nume} — ${lista.length} ${
                     lista.length === 1 ? "anunț" : "anunțuri"
                   }`}
@@ -347,7 +371,8 @@ export default function HartaProduse({ produse, onAdaugaInCos }) {
       <aside className={`panel ${styles.previewCard}`}>
         <div className={styles.previewTop}>
           <span className={styles.previewLabel}>
-            📍 {judete.find((j) => j.key === judetActivKey)?.nume ?? "România"}
+            <IconMapPin size={14} />
+            <span>{judete.find((j) => j.key === judetActivKey)?.nume ?? "România"}</span>
           </span>
           <span className={styles.previewCount}>
             {produseInJudetActiv.length}{" "}
@@ -374,47 +399,68 @@ export default function HartaProduse({ produse, onAdaugaInCos }) {
           </div>
         )}
 
-        {produsSelectat.imagine && (
-          <img
-            src={produsSelectat.imagine}
-            alt={produsSelectat.titlu}
-            className={styles.previewImg}
-          />
-        )}
-
-        <div className={styles.previewBadges}>
-          <span
-            className={`badge badge-${(produsSelectat.eticheta ?? "vanzare").toLowerCase()}`}
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={produsSelectat.id}
+            className={styles.previewBody}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.24, ease: EASE_EXPO }}
           >
-            {ETICHETE_LABEL[produsSelectat.eticheta] ?? produsSelectat.eticheta}
-          </span>
-          <span className={styles.ecoPill}>🌱 −{ecoSelectat.co2Kg} kg CO₂</span>
-        </div>
+            {produsSelectat.imagine && (
+              <div className={styles.previewImgWrap}>
+                <img
+                  src={produsSelectat.imagine}
+                  alt={produsSelectat.titlu}
+                  className={styles.previewImg}
+                />
+              </div>
+            )}
 
-        <h2 className={styles.previewTitle}>{produsSelectat.titlu}</h2>
-        <div className={styles.previewPrice}>{produsSelectat.pret ?? "Gratuit"}</div>
-        <p className={styles.previewMeta}>
-          📍 {produsSelectat.zona ?? "Predare locală"}
-        </p>
-        <p className={styles.previewDesc}>{produsSelectat.descriere}</p>
+            <div className={styles.previewBadges}>
+              <span
+                className={`badge badge-${(produsSelectat.eticheta ?? "vanzare").toLowerCase()}`}
+              >
+                {ETICHETE_LABEL[produsSelectat.eticheta] ?? produsSelectat.eticheta}
+              </span>
+              <span className={styles.ecoPill}>
+                <IconLeaf size={12} />
+                <span>−{ecoSelectat.co2Kg} kg CO₂</span>
+              </span>
+            </div>
 
-        <div className={styles.previewActions}>
-          <Link
-            to={`/produse/${produsSelectat.id}`}
-            className={`btn ${styles.detailBtn}`}
-          >
-            Vezi detaliile →
-          </Link>
-          {!produsSelectat.gata && (
-            <button
-              type="button"
-              className={styles.cartBtn}
-              onClick={() => onAdaugaInCos(produsSelectat)}
-            >
-              + În coș
-            </button>
-          )}
-        </div>
+            <h2 className={styles.previewTitle}>{produsSelectat.titlu}</h2>
+            <div className={styles.previewPrice}>{produsSelectat.pret ?? "Gratuit"}</div>
+            <p className={styles.previewMeta}>
+              <IconMapPin size={14} />
+              <span>{produsSelectat.zona ?? "Predare locală"}</span>
+            </p>
+            <p className={styles.previewDesc}>{produsSelectat.descriere}</p>
+
+            <div className={styles.previewActions}>
+              <Link
+                to={`/produse/${produsSelectat.id}`}
+                className={`btn ${styles.detailBtn}`}
+              >
+                <span>Vezi detaliile</span>
+                <IconArrowRight size={15} />
+              </Link>
+              {!produsSelectat.gata && (
+                <motion.button
+                  type="button"
+                  className={styles.cartBtn}
+                  onClick={() => onAdaugaInCos(produsSelectat)}
+                  whileTap={{ scale: 0.94 }}
+                  transition={SPRING_SNAPPY}
+                >
+                  <IconCart size={15} />
+                  <span>În coș</span>
+                </motion.button>
+              )}
+            </div>
+          </motion.div>
+        </AnimatePresence>
       </aside>
     </div>
   );

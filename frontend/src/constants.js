@@ -200,3 +200,97 @@ export function formatTimpRamas(expiraLa, acum) {
   const minute = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
   return `${ore}h ${minute}m`;
 }
+
+export const SPRING_SNAPPY = {
+  type: "spring",
+  stiffness: 420,
+  damping: 32,
+  mass: 0.85,
+};
+
+export const SPRING_SMOOTH = {
+  type: "spring",
+  stiffness: 260,
+  damping: 28,
+  mass: 0.9,
+};
+
+export const EASE_EXPO = [0.16, 1, 0.3, 1];
+
+export function estimeazaSpecificatii3D(produs) {
+  const text = `${produs?.titlu ?? ""} ${produs?.descriere ?? ""}`
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+
+  if (/biciclet/.test(text)) {
+    return { greutate: "9,4 kg", dimensiuni: "118 × 54 × 74 cm", material: "Oțel ușor & cauciuc", stare: "Foarte bună" };
+  }
+  if (/trotinet/.test(text)) {
+    return { greutate: "12,5 kg", dimensiuni: "108 × 43 × 114 cm", material: "Aluminiu anodizat", stare: "Impecabilă" };
+  }
+  if (/skate/.test(text)) {
+    return { greutate: "2,4 kg", dimensiuni: "80 × 20 × 10 cm", material: "Arțar canadian & PU", stare: "Ca nou" };
+  }
+  if (/chitar/.test(text)) {
+    return { greutate: "2,1 kg", dimensiuni: "102 × 39 × 11 cm", material: "Lemn molid & mahon", stare: "Corzi noi" };
+  }
+  if (/monitor|laptop|ecran|tv/.test(text)) {
+    return { greutate: "3,6 kg", dimensiuni: "46 × 36 × 18 cm", material: "Polimer mat & metal", stare: "Funcțional 100%" };
+  }
+  if (/espressor|expresor|cafea/.test(text)) {
+    return { greutate: "3,8 kg", dimensiuni: "28 × 19 × 32 cm", material: "Inox & ABS lucios", stare: "Folosit 6 luni" };
+  }
+  if (/oale|oala|cratic|inox/.test(text)) {
+    return { greutate: "4,2 kg", dimensiuni: "26 × 26 × 22 cm", material: "Oțel inoxidabil 18/10", stare: "Îngrijit" };
+  }
+  if (/aspirator/.test(text)) {
+    return { greutate: "2,7 kg", dimensiuni: "25 × 22 × 112 cm", material: "Aluminiu & policarbonat", stare: "Bună" };
+  }
+  if (/patut|bebe/.test(text)) {
+    return { greutate: "9,8 kg", dimensiuni: "120 × 60 × 76 cm", material: "Lemn fag & textil", stare: "Complet + saltea" };
+  }
+  if (/anvelop|cauciuc/.test(text)) {
+    return { greutate: "34 kg (set)", dimensiuni: "63 × 63 × 80 cm", material: "Cauciuc iarnă + profil", stare: "Rulat 1 sezon" };
+  }
+  if (/rucsac|ghiozdan/.test(text)) {
+    return { greutate: "1,3 kg", dimensiuni: "58 × 32 × 24 cm", material: "Ripstop impermeabil", stare: "Cu husă ploaie" };
+  }
+  if (/lustr|lampa/.test(text)) {
+    return { greutate: "2,9 kg", dimensiuni: "56 × 56 × 42 cm", material: "Alamă & sticlă opal", stare: "3 LED incluse" };
+  }
+  if (/bibliotec|dulap|raft/.test(text)) {
+    return { greutate: "42 kg", dimensiuni: "200 × 36 × 185 cm", material: "Lemn masiv nuc", stare: "Foarte bună" };
+  }
+  if (/pahar|cristal/.test(text)) {
+    return { greutate: "1,8 kg (set)", dimensiuni: "32 × 22 × 24 cm", material: "Cristal fără plumb", stare: "Nefolosite" };
+  }
+  if (/lumanar|candel|ceara\s*parfum/.test(text)) {
+    return { greutate: "0,45 kg", dimensiuni: "9 × 9 × 11 cm", material: "Sticlă & ceară naturală", stare: "Nouă / neaprinsă" };
+  }
+  if (/telefon|smartphone|iphone|samsung/.test(text)) {
+    return { greutate: "0,19 kg", dimensiuni: "15 × 7,4 × 0,8 cm", material: "Aluminiu & sticlă OLED", stare: "Foarte bună" };
+  }
+  if (/ceas|smartwatch|watch/.test(text)) {
+    return { greutate: "0,09 kg", dimensiuni: "4,2 × 4,2 × 1,1 cm", material: "Oțel & curea piele", stare: "Îngrijit" };
+  }
+  if (/scaun|fotoliu|taburet/.test(text)) {
+    return { greutate: "6,2 kg", dimensiuni: "52 × 54 × 82 cm", material: "Lemn stejar & textil", stare: "Foarte bună" };
+  }
+  if (/aparat\s*foto|camera\s*foto|dslr|mirrorless/.test(text)) {
+    return { greutate: "0,68 kg", dimensiuni: "13 × 9 × 8 cm", material: "Magneziu & optică", stare: "Funcțional 100%" };
+  }
+  if (/planta|ghiveci|floare|bonsai|cactus|monstera/.test(text)) {
+    return { greutate: "2,2 kg", dimensiuni: "24 × 24 × 42 cm", material: "Ceramică & plantă vie", stare: "Sănătoasă" };
+  }
+  if (/casti|headphone|airpods/.test(text)) {
+    return { greutate: "0,28 kg", dimensiuni: "19 × 16 × 8 cm", material: "Metal periat & piele", stare: "Sunet curat" };
+  }
+  if (/adidasi|pantofi|ghete|bocanci|sneaker|tenisi/.test(text)) {
+    return { greutate: "0,75 kg", dimensiuni: "29 × 11 × 12 cm", material: "Piele & talpă cauciuc", stare: "Puțin purtați" };
+  }
+  if (/culeger|carte|carti|manual/.test(text)) {
+    return { greutate: "0,65 kg", dimensiuni: "24 × 17 × 2,4 cm", material: "Hârtie & copertă mată", stare: "Completă" };
+  }
+  return { greutate: "2,5 kg", dimensiuni: "38 × 28 × 24 cm", material: "Finisaj reutilizat", stare: "Verificat local" };
+}

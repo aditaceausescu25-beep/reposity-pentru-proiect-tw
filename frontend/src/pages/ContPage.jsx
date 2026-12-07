@@ -1,13 +1,183 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { deleteProdus, fetchProduse, updateProdus } from "../api.js";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { AnimatePresence, motion } from "framer-motion";
 import {
+  createProdus,
+  deleteProdus,
+  fetchCategorii,
+  fetchProduse,
+  updateProdus,
+} from "../api.js";
+import {
+  EASE_EXPO,
   ETICHETE,
   ETICHETE_LABEL,
+  SPRING_SNAPPY,
   calculeazaImpactEco,
   formatTimpRamas,
 } from "../constants.js";
+import {
+  IconArrowRight,
+  IconCard,
+  IconCart,
+  IconCheck,
+  IconClock,
+  IconClose,
+  IconEdit,
+  IconEye,
+  IconHeart,
+  IconLeaf,
+  IconMapPin,
+  IconPackage,
+  IconPlus,
+  IconRecycle,
+  IconSearch,
+  IconShield,
+  IconTrash,
+} from "../components/Icons.jsx";
+import AccountShowcase3D from "../components/AccountShowcase3D.jsx";
+import ProdusForm from "../components/ProdusForm.jsx";
 import styles from "./ContPage.module.css";
+
+const PROFIL_STORAGE_KEY = "marketplace_profil";
+const ANUNTURI_PER_PAGE = 12;
+const EMPTY_ITEMS = [];
+
+function getPaginationItems(currentPage, totalPages) {
+  if (totalPages <= 5) {
+    return Array.from({ length: totalPages }, (_, i) => i);
+  }
+  const items = [0];
+  let start = Math.max(1, currentPage - 1);
+  let end = Math.min(totalPages - 2, currentPage + 1);
+
+  if (currentPage <= 1) {
+    end = 2;
+  } else if (currentPage >= totalPages - 2) {
+    start = totalPages - 3;
+  }
+
+  if (start > 1) items.push("ellipsis-left");
+  for (let i = start; i <= end; i++) {
+    items.push(i);
+  }
+  if (end < totalPages - 2) items.push("ellipsis-right");
+  items.push(totalPages - 1);
+  return items;
+}
+const PROFIL_DEFAULT = {
+  nume: "Membru Târg Local",
+  oras: "București",
+  telefon: "",
+  adresa: "",
+  bio: "Colector & vecin activ în economia circulară.",
+};
+
+function incarcaProfil() {
+  try {
+    const raw = localStorage.getItem(PROFIL_STORAGE_KEY);
+    if (!raw) return PROFIL_DEFAULT;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return PROFIL_DEFAULT;
+    return {
+      nume: typeof parsed.nume === "string" && parsed.nume.trim() ? parsed.nume : PROFIL_DEFAULT.nume,
+      oras: typeof parsed.oras === "string" ? parsed.oras : PROFIL_DEFAULT.oras,
+      telefon: typeof parsed.telefon === "string" ? parsed.telefon : "",
+      adresa: typeof parsed.adresa === "string" ? parsed.adresa : "",
+      bio: typeof parsed.bio === "string" ? parsed.bio : PROFIL_DEFAULT.bio,
+    };
+  } catch {
+    return PROFIL_DEFAULT;
+  }
+}
+
+function obtineInitiale(nume) {
+  const parti = String(nume ?? "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (parti.length >= 2) {
+    return `${parti[0][0]}${parti[1][0]}`.toUpperCase();
+  }
+  if (parti.length === 1 && parti[0].length >= 2) {
+    return parti[0].slice(0, 2).toUpperCase();
+  }
+  if (parti.length === 1) {
+    return parti[0][0].toUpperCase();
+  }
+  return "TL";
+}
+
+function resolveShowcaseCollection({
+  requestedMode,
+  produseComandate,
+  produseFavorite,
+  produseRezervate,
+  produse,
+  loading,
+}) {
+  const map = {
+    comenzi: {
+      items: produseComandate,
+      label: "Produse din comenzi",
+      emptyIntro: "Nu ai comenzi încă",
+      fallbackLabel: "produsele din comenzile tale",
+    },
+    favorite: {
+      items: produseFavorite,
+      label: "Colecția de favorite",
+      emptyIntro: "Nu ai produse la favorite încă",
+      fallbackLabel: "produsele tale favorite",
+    },
+    rezervari: {
+      items: produseRezervate,
+      label: "Rezervări active (24h)",
+      emptyIntro: "Nu ai rezervări active momentan",
+      fallbackLabel: "rezervările tale active",
+    },
+    anunturi: {
+      items: produse,
+      label: "Anunțurile tale",
+      emptyIntro: "Nu ai anunțuri publicate încă",
+      fallbackLabel: "anunțurile active",
+    },
+  };
+
+  const cerut = map[requestedMode] ?? map.anunturi;
+  if (cerut.items.length > 0) {
+    return {
+      showcaseItems: cerut.items,
+      showcaseLabel: cerut.label,
+      showcaseMode: requestedMode,
+      fallbackNotice: "",
+    };
+  }
+
+  const fallbackOrder = ["favorite", "anunturi", "rezervari", "comenzi"];
+  for (const key of fallbackOrder) {
+    if (map[key].items.length > 0) {
+      return {
+        showcaseItems: map[key].items,
+        showcaseLabel: map[key].label,
+        showcaseMode: key,
+        fallbackNotice: loading
+          ? ""
+          : `${cerut.emptyIntro} — în vitrină sunt afișate ${map[key].fallbackLabel}.`,
+      };
+    }
+  }
+
+  return {
+    showcaseItems: EMPTY_ITEMS,
+    showcaseLabel: cerut.label,
+    showcaseMode: requestedMode,
+    fallbackNotice: "",
+  };
+}
+
+function idMatch(a, b) {
+  return a !== null && a !== undefined && b !== null && b !== undefined && String(a) === String(b);
+}
 
 export default function ContPage({
   comenzi = [],
@@ -15,10 +185,33 @@ export default function ContPage({
   onToggleFavorite,
   onAdaugaInCos,
 }) {
+  const navigate = useNavigate();
+  const showcaseColRef = useRef(null);
+  const manageColRef = useRef(null);
+  const profilNoticeTimerRef = useRef(null);
+
+  const [profil, setProfil] = useState(incarcaProfil);
+  const [editeazaProfil, setEditeazaProfil] = useState(false);
+  const [profilDraft, setProfilDraft] = useState(profil);
+  const [profilEroare, setProfilEroare] = useState("");
+  const [profilSalvatMsg, setProfilSalvatMsg] = useState(false);
+
   const [tab, setTab] = useState("comenzi");
+  const [requestedShowcaseMode, setRequestedShowcaseMode] = useState("comenzi");
+  const [focusedId, setFocusedId] = useState(null);
+
   const [produse, setProduse] = useState([]);
+  const [categorii, setCategorii] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [acum] = useState(() => Date.now());
+  const [acum, setAcum] = useState(() => Date.now());
+  const [eroareActiune, setEroareActiune] = useState("");
+  const [busyId, setBusyId] = useState(null);
+
+  const [anuntFiltru, setAnuntFiltru] = useState("toate");
+  const [anuntCautare, setAnuntCautare] = useState("");
+  const [anuntPage, setAnuntPage] = useState(0);
+  const [arataFormNou, setArataFormNou] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
 
   const [editId, setEditId] = useState(null);
   const [editForm, setEditForm] = useState({
@@ -28,16 +221,20 @@ export default function ContPage({
     zona: "",
     descriere: "",
   });
+  const [editEroare, setEditEroare] = useState("");
   const [salveazaEdit, setSalveazaEdit] = useState(false);
 
   useEffect(() => {
     let ignore = false;
-    fetchProduse()
-      .then((data) => {
-        if (!ignore && Array.isArray(data)) setProduse(data);
+    Promise.all([fetchProduse(), fetchCategorii()])
+      .then(([data, dateCategorii]) => {
+        if (!ignore) {
+          if (Array.isArray(data)) setProduse(data);
+          if (Array.isArray(dateCategorii)) setCategorii(dateCategorii);
+        }
       })
       .catch(() => {
-        // ignoră eroarea de încărcare
+        // păstrăm lista goală dacă serverul nu răspunde
       })
       .finally(() => {
         if (!ignore) setLoading(false);
@@ -47,18 +244,203 @@ export default function ContPage({
     };
   }, []);
 
-  const produseFavorite = produse.filter((p) => favorite.includes(p.id));
-  const produseRezervate = produse.filter(
-    (p) => !p.gata && Boolean(formatTimpRamas(p.rezervare?.expiraLa, acum))
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setAcum(Date.now());
+    }, 60000);
+    return () => clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (profilNoticeTimerRef.current) {
+        clearTimeout(profilNoticeTimerRef.current);
+      }
+    };
+  }, []);
+
+  const produseComandate = useMemo(() => {
+    const seen = new Set();
+    const list = [];
+    for (const comanda of comenzi) {
+      const items = Array.isArray(comanda?.produse) ? comanda.produse : [];
+      for (const item of items) {
+        const key = String(item.id);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const existent = produse.find((p) => idMatch(p.id, item.id));
+        if (existent) {
+          list.push(existent);
+        } else {
+          list.push({
+            id: item.id,
+            titlu: item.titlu || "Produs comandat",
+            eticheta: item.eticheta || "Vanzare",
+            pret: item.pret ?? "Gratuit",
+            zona: comanda.adresaCompleta || "Predare locală",
+            descriere: `Inclus în comanda #${comanda.numar} din ${comanda.data}.`,
+            gata: true,
+          });
+        }
+      }
+    }
+    return list;
+  }, [comenzi, produse]);
+
+  const produseFavorite = useMemo(
+    () => produse.filter((p) => favorite.some((favId) => idMatch(favId, p.id))),
+    [produse, favorite]
   );
 
-  const co2Personal = comenzi.reduce(
-    (sum, c) => sum + (c.co2Economisit || 0),
-    0
+  const produseRezervate = useMemo(
+    () =>
+      produse.filter(
+        (p) => !p.gata && Boolean(formatTimpRamas(p.rezervare?.expiraLa, acum))
+      ),
+    [produse, acum]
   );
+
+  const co2Personal = useMemo(
+    () => comenzi.reduce((sum, c) => sum + (Number(c.co2Economisit) || 0), 0),
+    [comenzi]
+  );
+
+  const nrAnunturiActive = useMemo(
+    () => produse.filter((p) => !p.gata).length,
+    [produse]
+  );
+  const nrAnunturiFinalizate = produse.length - nrAnunturiActive;
+
+  const anunturiFiltrate = useMemo(() => {
+    const q = anuntCautare.trim().toLowerCase();
+    return produse.filter((p) => {
+      if (anuntFiltru === "active" && p.gata) return false;
+      if (anuntFiltru === "finalizate" && !p.gata) return false;
+      if (!q) return true;
+      return (
+        (p.titlu ?? "").toLowerCase().includes(q) ||
+        (p.zona ?? "").toLowerCase().includes(q) ||
+        (p.descriere ?? "").toLowerCase().includes(q) ||
+        (p.pret ?? "").toLowerCase().includes(q)
+      );
+    });
+  }, [produse, anuntFiltru, anuntCautare]);
+
+  const totalAnuntPages = Math.max(
+    1,
+    Math.ceil(anunturiFiltrate.length / ANUNTURI_PER_PAGE)
+  );
+  const safeAnuntPage = Math.max(0, Math.min(anuntPage, totalAnuntPages - 1));
+  const anuntPageStart = safeAnuntPage * ANUNTURI_PER_PAGE;
+  const anuntPageEnd = Math.min(
+    anunturiFiltrate.length,
+    anuntPageStart + ANUNTURI_PER_PAGE
+  );
+  const anunturiPaginate = useMemo(
+    () => anunturiFiltrate.slice(anuntPageStart, anuntPageEnd),
+    [anunturiFiltrate, anuntPageStart, anuntPageEnd]
+  );
+  const anuntPaginationItems = useMemo(
+    () => getPaginationItems(safeAnuntPage, totalAnuntPages),
+    [safeAnuntPage, totalAnuntPages]
+  );
+
+  const availableModes = useMemo(
+    () => [
+      { id: "comenzi", label: "Comenzi", count: produseComandate.length },
+      { id: "favorite", label: "Favorite", count: produseFavorite.length },
+      { id: "rezervari", label: "Rezervări", count: produseRezervate.length },
+      { id: "anunturi", label: "Anunțuri", count: produse.length },
+    ],
+    [produseComandate.length, produseFavorite.length, produseRezervate.length, produse.length]
+  );
+
+  const { showcaseItems, showcaseLabel, showcaseMode, fallbackNotice } =
+    resolveShowcaseCollection({
+      requestedMode: requestedShowcaseMode,
+      produseComandate,
+      produseFavorite,
+      produseRezervate,
+      produse,
+      loading,
+    });
+
+  function deschideEditareProfil() {
+    setProfilDraft(profil);
+    setProfilEroare("");
+    setEditeazaProfil(true);
+  }
+
+  function anuleazaEditareProfil() {
+    setProfilEroare("");
+    setEditeazaProfil(false);
+  }
+
+  function salveazaProfil(e) {
+    e.preventDefault();
+    const numeCurat = profilDraft.nume.trim();
+    if (!numeCurat) {
+      setProfilEroare("Numele afișat este obligatoriu.");
+      return;
+    }
+
+    const actualizat = {
+      nume: numeCurat,
+      oras: profilDraft.oras.trim() || "București",
+      telefon: profilDraft.telefon.trim(),
+      adresa: profilDraft.adresa.trim(),
+      bio: profilDraft.bio.trim(),
+    };
+
+    setProfil(actualizat);
+    try {
+      localStorage.setItem(PROFIL_STORAGE_KEY, JSON.stringify(actualizat));
+    } catch {
+      // ignoră eroarea de storage
+    }
+
+    setProfilEroare("");
+    setEditeazaProfil(false);
+    setProfilSalvatMsg(true);
+    if (profilNoticeTimerRef.current) {
+      clearTimeout(profilNoticeTimerRef.current);
+    }
+    profilNoticeTimerRef.current = setTimeout(() => {
+      setProfilSalvatMsg(false);
+    }, 2600);
+  }
+
+  function handleSelectTab(nextTab) {
+    setTab(nextTab);
+    setRequestedShowcaseMode(nextTab);
+    setEroareActiune("");
+    setConfirmDeleteId(null);
+  }
+
+  function handleSelectShowcaseMode(modeId) {
+    setRequestedShowcaseMode(modeId);
+    setFocusedId(null);
+  }
+
+  function handleFocusInShowcase(produsId, modeId) {
+    setRequestedShowcaseMode(modeId);
+    setFocusedId(produsId);
+    if (typeof window !== "undefined" && window.innerWidth < 1140 && showcaseColRef.current) {
+      showcaseColRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
+
+  function gasesteProdus(prodOrId) {
+    if (prodOrId && typeof prodOrId === "object") {
+      return produse.find((p) => idMatch(p.id, prodOrId.id)) || prodOrId;
+    }
+    return produse.find((p) => idMatch(p.id, prodOrId)) || null;
+  }
 
   function pornesteEditare(produs) {
     setEditId(produs.id);
+    setConfirmDeleteId(null);
+    setEditEroare("");
     setEditForm({
       titlu: produs.titlu ?? "",
       eticheta: produs.eticheta ?? "Vanzare",
@@ -68,9 +450,32 @@ export default function ContPage({
     });
   }
 
+  function handleEditFromShowcase(prodOrId) {
+    const prod = gasesteProdus(prodOrId);
+    if (!prod) return;
+    setTab("anunturi");
+    setAnuntFiltru("toate");
+    setAnuntCautare("");
+    const idxInAll = produse.findIndex((p) => idMatch(p.id, prod.id));
+    setAnuntPage(idxInAll >= 0 ? Math.floor(idxInAll / ANUNTURI_PER_PAGE) : 0);
+    setArataFormNou(false);
+    setFocusedId(prod.id);
+    pornesteEditare(prod);
+    if (manageColRef.current) {
+      manageColRef.current.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }
+
   async function salveazaModificari(e) {
     e.preventDefault();
-    if (!editForm.titlu.trim() || editId === null) return;
+    if (editId === null) return;
+    const titluCurat = editForm.titlu.trim();
+    if (!titluCurat) {
+      setEditEroare("Titlul anunțului este obligatoriu.");
+      return;
+    }
+
+    setEditEroare("");
     setSalveazaEdit(true);
 
     const match = String(editForm.pret).match(/(\d+(?:[.,]\d+)?)/);
@@ -79,321 +484,1214 @@ export default function ContPage({
         ? parseFloat(match[1].replace(",", "."))
         : 0;
 
+    const pretText =
+      editForm.eticheta === "Donatie"
+        ? "Gratuit"
+        : editForm.eticheta === "Schimb"
+          ? editForm.pret.trim() || "Schimb"
+          : editForm.pret.trim() || `${pretNumeric} RON`;
+
     try {
       const actualizat = await updateProdus(editId, {
-        titlu: editForm.titlu.trim(),
+        titlu: titluCurat,
         eticheta: editForm.eticheta,
-        pret: editForm.pret.trim() || (editForm.eticheta === "Donatie" ? "Gratuit" : "Schimb"),
+        pret: pretText,
         pretNumeric,
         zona: editForm.zona.trim() || "București",
         descriere: editForm.descriere.trim(),
       });
       setProduse((prev) =>
-        prev.map((p) => (p.id === editId ? actualizat : p))
+        prev.map((p) => (idMatch(p.id, editId) ? actualizat : p))
       );
       setEditId(null);
+      setEroareActiune("");
+    } catch {
+      setEditEroare("Nu s-au putut salva modificările. Verifică serverul local.");
     } finally {
       setSalveazaEdit(false);
     }
   }
 
-  async function stergeAnunt(id) {
+  async function handleToggleGata(prodOrId) {
+    const prod = gasesteProdus(prodOrId);
+    if (!prod) return;
+    setBusyId(prod.id);
+    setEroareActiune("");
     try {
-      await deleteProdus(id);
-      setProduse((prev) => prev.filter((p) => p.id !== id));
+      const actualizat = await updateProdus(prod.id, { gata: !prod.gata });
+      setProduse((prev) =>
+        prev.map((p) => (idMatch(p.id, prod.id) ? actualizat : p))
+      );
     } catch {
-      // ignoră eroarea
+      setEroareActiune("Nu am putut actualiza statusul anunțului.");
+    } finally {
+      setBusyId(null);
     }
   }
 
+  async function handleCancelRezervare(prodOrId) {
+    const prod = gasesteProdus(prodOrId);
+    if (!prod) return;
+    setBusyId(prod.id);
+    setEroareActiune("");
+    try {
+      const actualizat = await updateProdus(prod.id, { rezervare: null });
+      setProduse((prev) =>
+        prev.map((p) => (idMatch(p.id, prod.id) ? actualizat : p))
+      );
+    } catch {
+      setEroareActiune("Nu am putut anula rezervarea. Încearcă din nou.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleCreateAnunt(produsNou) {
+    const creat = await createProdus(produsNou);
+    setProduse((prev) => [creat, ...prev]);
+    setAnuntFiltru("toate");
+    setAnuntCautare("");
+    setAnuntPage(0);
+    setRequestedShowcaseMode("anunturi");
+    setFocusedId(creat.id);
+    setArataFormNou(false);
+    return creat;
+  }
+
+  function handleChangeAnuntPage(nextPage) {
+    const clamped = Math.max(0, Math.min(totalAnuntPages - 1, nextPage));
+    setAnuntPage(clamped);
+    setConfirmDeleteId(null);
+    if (manageColRef.current) {
+      const rect = manageColRef.current.getBoundingClientRect();
+      if (rect.top < 80) {
+        manageColRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+  }
+
+  async function confirmaStergereAnunt(id) {
+    setBusyId(id);
+    setEroareActiune("");
+    try {
+      await deleteProdus(id);
+      setProduse((prev) => prev.filter((p) => !idMatch(p.id, id)));
+      if (idMatch(focusedId, id)) setFocusedId(null);
+      if (idMatch(editId, id)) setEditId(null);
+      setConfirmDeleteId(null);
+    } catch {
+      setEroareActiune("Nu am putut șterge anunțul. Verifică serverul local.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  const TABS = [
+    { id: "comenzi", label: "Comenzi", count: comenzi.length, icon: IconPackage },
+    { id: "favorite", label: "Favorite", count: loading ? favorite.length : produseFavorite.length, icon: IconHeart },
+    { id: "rezervari", label: "Rezervări", count: produseRezervate.length, icon: IconClock },
+    { id: "anunturi", label: "Anunțurile mele", count: produse.length, icon: IconEdit },
+  ];
+
+  const initiale = obtineInitiale(profil.nume);
+  const favoriteCountAfisat = loading ? favorite.length : produseFavorite.length;
+
   return (
     <section className={styles.page}>
-      <div className={`panel ${styles.profileBanner}`}>
-        <div className={styles.profileLeft}>
-          <div className={styles.avatar}>TL</div>
-          <div>
-            <h1>Contul meu Târg Local</h1>
-            <p className="info" style={{ margin: 0 }}>
-              Gestionează comenzile, favoritele, rezervările și anunțurile publicate
-            </p>
-          </div>
-        </div>
-
-        <div className={styles.statsRow}>
-          <div className={styles.statBox}>
-            <strong>{comenzi.length}</strong>
-            <span>Comenzi</span>
-          </div>
-          <div className={styles.statBox}>
-            <strong>{favorite.length}</strong>
-            <span>Favorite</span>
-          </div>
-          <div className={`${styles.statBox} ${styles.ecoBox}`}>
-            <strong>🌱 {co2Personal} kg</strong>
-            <span>CO₂ salvat</span>
-          </div>
-        </div>
-      </div>
-
-      <div className={styles.tabs}>
-        <button
-          type="button"
-          className={tab === "comenzi" ? `${styles.tab} ${styles.tabActive}` : styles.tab}
-          onClick={() => setTab("comenzi")}
-        >
-          📦 Comenzile mele ({comenzi.length})
-        </button>
-        <button
-          type="button"
-          className={tab === "favorite" ? `${styles.tab} ${styles.tabActive}` : styles.tab}
-          onClick={() => setTab("favorite")}
-        >
-          ♥ Favorite ({produseFavorite.length})
-        </button>
-        <button
-          type="button"
-          className={tab === "rezervari" ? `${styles.tab} ${styles.tabActive}` : styles.tab}
-          onClick={() => setTab("rezervari")}
-        >
-          ⏳ Rezervări active ({produseRezervate.length})
-        </button>
-        <button
-          type="button"
-          className={tab === "anunturi" ? `${styles.tab} ${styles.tabActive}` : styles.tab}
-          onClick={() => setTab("anunturi")}
-        >
-          ✏️ Editează anunțuri ({produse.length})
-        </button>
-      </div>
-
-      {tab === "comenzi" && (
-        <div className="panel">
-          {comenzi.length === 0 ? (
-            <div className={styles.emptyBlock}>
-              <p className="info">Nu ai plasat încă nicio comandă.</p>
-              <Link to="/" className="btn" style={{ textDecoration: "none" }}>
-                Explorează anunțurile
-              </Link>
+      <header className={`panel ${styles.profileBand}`}>
+        <div className={styles.profileTop}>
+          <div className={styles.profileIdentity}>
+            <div className={styles.avatar} aria-hidden="true">
+              {initiale}
             </div>
-          ) : (
-            <ul className={styles.ordersList}>
-              {comenzi.map((c) => (
-                <li key={c.numar} className={styles.orderCard}>
-                  <div className={styles.orderHead}>
-                    <strong>Comanda #{c.numar}</strong>
-                    <span>{c.data}</span>
-                  </div>
-                  <p className={styles.orderAddr}>
-                    📍 {c.adresaCompleta} • {c.platitCuCard ? "Plătită cu cardul" : "Fără plată cu cardul"}
-                  </p>
-                  <ul className={styles.orderItems}>
-                    {c.produse.map((p) => (
-                      <li key={`${c.numar}-${p.id}`}>
-                        {p.titlu} × {p.cantitate} ({p.pret})
-                      </li>
-                    ))}
-                  </ul>
-                  <div className={styles.orderFoot}>
-                    <span className={styles.ecoText}>
-                      🌱 −{c.co2Economisit || 0} kg CO₂
-                    </span>
-                    <strong>Total: {c.total} RON</strong>
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <div className={styles.identityBody}>
+              <div className={styles.nameRow}>
+                <h1 className={styles.profileName}>{profil.nume}</h1>
+                <span className={styles.memberBadge}>
+                  <IconShield size={13} />
+                  <span>Membru activ</span>
+                </span>
+              </div>
+
+              <div className={styles.profileMeta}>
+                <span className={styles.metaItem}>
+                  <IconMapPin size={14} />
+                  <span>
+                    {[profil.oras, profil.adresa].filter(Boolean).join(" • ") || "România"}
+                  </span>
+                </span>
+                {profil.telefon && (
+                  <span className={`${styles.metaItem} ${styles.tabular}`}>
+                    <span>Tel: {profil.telefon}</span>
+                  </span>
+                )}
+              </div>
+
+              {profil.bio && <p className={styles.profileBio}>{profil.bio}</p>}
+
+              <p className={styles.checkoutHint}>
+                Numele, telefonul, orașul și adresa se precompletează automat la Checkout.
+              </p>
+            </div>
+          </div>
+
+          <div className={styles.profileActions}>
+            {profilSalvatMsg && (
+              <span className={styles.savedNotice} role="status">
+                <IconCheck size={14} />
+                <span>Profil salvat</span>
+              </span>
+            )}
+            <button
+              type="button"
+              className={editeazaProfil ? styles.secondaryBtn : styles.editProfileBtn}
+              onClick={editeazaProfil ? anuleazaEditareProfil : deschideEditareProfil}
+              aria-expanded={editeazaProfil}
+            >
+              {editeazaProfil ? <IconClose size={15} /> : <IconEdit size={15} />}
+              <span>{editeazaProfil ? "Închide editarea" : "Editează profilul"}</span>
+            </button>
+          </div>
+        </div>
+
+        <AnimatePresence initial={false}>
+          {editeazaProfil && (
+            <motion.form
+              className={styles.profileForm}
+              onSubmit={salveazaProfil}
+              noValidate
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.22, ease: EASE_EXPO }}
+            >
+              <div className={styles.profileFormGrid}>
+                <label className={styles.field}>
+                  <span className={styles.fieldLabel}>Nume complet</span>
+                  <input
+                    type="text"
+                    value={profilDraft.nume}
+                    onChange={(e) =>
+                      setProfilDraft((prev) => ({ ...prev, nume: e.target.value }))
+                    }
+                    placeholder="Ex: Andrei Popescu"
+                    maxLength={80}
+                  />
+                </label>
+
+                <label className={styles.field}>
+                  <span className={styles.fieldLabel}>Oraș / Cartier</span>
+                  <input
+                    type="text"
+                    value={profilDraft.oras}
+                    onChange={(e) =>
+                      setProfilDraft((prev) => ({ ...prev, oras: e.target.value }))
+                    }
+                    placeholder="Ex: București, Sector 3"
+                    maxLength={80}
+                  />
+                </label>
+
+                <label className={styles.field}>
+                  <span className={styles.fieldLabel}>Telefon</span>
+                  <input
+                    type="tel"
+                    value={profilDraft.telefon}
+                    onChange={(e) =>
+                      setProfilDraft((prev) => ({ ...prev, telefon: e.target.value }))
+                    }
+                    placeholder="Ex: 0722 000 000"
+                    maxLength={24}
+                  />
+                </label>
+
+                <label className={styles.field}>
+                  <span className={styles.fieldLabel}>Adresă predare / livrare</span>
+                  <input
+                    type="text"
+                    value={profilDraft.adresa}
+                    onChange={(e) =>
+                      setProfilDraft((prev) => ({ ...prev, adresa: e.target.value }))
+                    }
+                    placeholder="Ex: Str. Exemplului nr. 12"
+                    maxLength={140}
+                  />
+                </label>
+              </div>
+
+              <label className={styles.field}>
+                <span className={styles.fieldLabel}>Descriere scurtă (Bio)</span>
+                <input
+                  type="text"
+                  value={profilDraft.bio}
+                  onChange={(e) =>
+                    setProfilDraft((prev) => ({ ...prev, bio: e.target.value }))
+                  }
+                  placeholder="Câteva cuvinte despre obiectele pe care le cauți sau le oferi..."
+                  maxLength={160}
+                />
+              </label>
+
+              {profilEroare && <p className="error">{profilEroare}</p>}
+
+              <div className={styles.profileFormFoot}>
+                <span className={styles.profileFormNote}>
+                  Datele sunt păstrate local în browser și folosite la precompletarea formularului de Checkout.
+                </span>
+                <div className={styles.inlineBtns}>
+                  <button
+                    type="button"
+                    className={styles.secondaryBtn}
+                    onClick={anuleazaEditareProfil}
+                  >
+                    Anulează
+                  </button>
+                  <button type="submit" className={`btn ${styles.actionBtn}`}>
+                    <IconCheck size={15} />
+                    <span>Salvează profilul</span>
+                  </button>
+                </div>
+              </div>
+            </motion.form>
           )}
-        </div>
-      )}
+        </AnimatePresence>
 
-      {tab === "favorite" && (
-        <div className="panel">
-          {loading ? (
-            <p className="info">Se încarcă...</p>
-          ) : produseFavorite.length === 0 ? (
-            <div className={styles.emptyBlock}>
-              <p className="info">Nu ai niciun produs salvat la favorite.</p>
-              <Link to="/" className="btn" style={{ textDecoration: "none" }}>
-                Descoperă produse
-              </Link>
-            </div>
-          ) : (
-            <div className={styles.favGrid}>
-              {produseFavorite.map((p) => (
-                <div key={p.id} className={styles.favCard}>
-                  {p.imagine && (
-                    <img src={p.imagine} alt={p.titlu} className={styles.favImg} />
+        <div className={styles.metricsGrid}>
+          <button
+            type="button"
+            className={`${styles.metricCard} ${tab === "comenzi" ? styles.metricCardActive : ""}`}
+            onClick={() => handleSelectTab("comenzi")}
+          >
+            <span className={styles.metricLabel}>
+              <IconPackage size={15} />
+              <span>Comenzi</span>
+            </span>
+            <strong className={styles.metricValue}>{comenzi.length}</strong>
+          </button>
+
+          <button
+            type="button"
+            className={`${styles.metricCard} ${tab === "favorite" ? styles.metricCardActive : ""}`}
+            onClick={() => handleSelectTab("favorite")}
+          >
+            <span className={styles.metricLabel}>
+              <IconHeart size={15} />
+              <span>Favorite</span>
+            </span>
+            <strong className={styles.metricValue}>{favoriteCountAfisat}</strong>
+          </button>
+
+          <button
+            type="button"
+            className={`${styles.metricCard} ${tab === "rezervari" ? styles.metricCardActive : ""}`}
+            onClick={() => handleSelectTab("rezervari")}
+          >
+            <span className={styles.metricLabel}>
+              <IconClock size={15} />
+              <span>Rezervări active</span>
+            </span>
+            <strong className={styles.metricValue}>{produseRezervate.length}</strong>
+          </button>
+
+          <div className={`${styles.metricCard} ${styles.metricCardEco}`}>
+            <span className={styles.metricLabel}>
+              <IconLeaf size={15} />
+              <span>CO₂ economisit</span>
+            </span>
+            <strong className={`${styles.metricValue} ${styles.metricValueEco}`}>
+              {co2Personal} <span className={styles.metricUnit}>kg</span>
+            </strong>
+          </div>
+        </div>
+      </header>
+
+      <div className={styles.splitLayout}>
+        <div className={styles.showcaseCol} ref={showcaseColRef}>
+          <AccountShowcase3D
+            items={showcaseItems}
+            collectionLabel={showcaseLabel}
+            fallbackNotice={fallbackNotice}
+            activeMode={showcaseMode}
+            availableModes={availableModes}
+            onSelectMode={handleSelectShowcaseMode}
+            focusedId={focusedId}
+            onFocusChange={setFocusedId}
+            favorite={favorite}
+            onOpenProdus={(prod) => navigate(`/produse/${prod.id}`)}
+            onAdaugaInCos={onAdaugaInCos}
+            onToggleFavorite={onToggleFavorite}
+            onToggleGata={handleToggleGata}
+            onEditProdus={handleEditFromShowcase}
+            onAnuleazaRezervare={handleCancelRezervare}
+          />
+        </div>
+
+        <div className={styles.manageCol} ref={manageColRef}>
+          <div className={styles.tabsBar} role="tablist" aria-label="Secțiuni administrare cont">
+            {TABS.map((t) => {
+              const IconComp = t.icon;
+              const isActive = tab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  className={isActive ? `${styles.tab} ${styles.tabActive}` : styles.tab}
+                  onClick={() => handleSelectTab(t.id)}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="cont-tab-pill"
+                      className={styles.tabPillBg}
+                      transition={SPRING_SNAPPY}
+                    />
                   )}
-                  <div className={styles.favBody}>
-                    <Link to={`/produse/${p.id}`} className={styles.favTitle}>
-                      {p.titlu}
-                    </Link>
-                    <strong>{p.pret ?? "Gratuit"}</strong>
-                    <div className={styles.favActions}>
-                      {!p.gata && (
+                  <span className={styles.tabInner}>
+                    <IconComp size={15} filled={t.id === "favorite" && isActive} />
+                    <span>{t.label}</span>
+                    <span className={styles.tabCount}>{t.count}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {eroareActiune && (
+            <p className="error" role="alert">
+              {eroareActiune}
+            </p>
+          )}
+
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={tab}
+              role="tabpanel"
+              className={`panel ${styles.tabPanel}`}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.22, ease: EASE_EXPO }}
+            >
+              {tab === "comenzi" && (
+                <>
+                  <div className={styles.panelHeader}>
+                    <div>
+                      <h2 className={styles.panelTitle}>Istoric comenzi</h2>
+                      <p className={styles.panelSub}>
+                        Chitanțele comenzilor plasate și acces rapid la obiecte în vitrină.
+                      </p>
+                    </div>
+                  </div>
+
+                  {comenzi.length === 0 ? (
+                    <div className={styles.emptyState}>
+                      <span className={styles.emptyIcon} aria-hidden="true">
+                        <IconPackage size={24} />
+                      </span>
+                      <h3>Nicio comandă înregistrată încă</h3>
+                      <p className="info">
+                        Explorează obiectele locale din comunitate și finalizează prima ta comandă.
+                      </p>
+                      <Link to="/produse" className={`btn ${styles.btnLink}`}>
+                        <span>Explorează anunțurile</span>
+                        <IconArrowRight size={15} />
+                      </Link>
+                    </div>
+                  ) : (
+                    <ul className={styles.itemList}>
+                      {comenzi.map((c) => (
+                        <li key={c.numar} className={styles.receiptCard}>
+                          <div className={styles.receiptHead}>
+                            <div>
+                              <span className={styles.receiptEyebrow}>Chitanță comandă</span>
+                              <strong className={`${styles.receiptNum} ${styles.tabular}`}>
+                                Comanda #{c.numar}
+                              </strong>
+                            </div>
+                            <div className={styles.receiptHeadRight}>
+                              <span className={`${styles.receiptDate} ${styles.tabular}`}>
+                                {c.data}
+                              </span>
+                              <span className={styles.paymentPill}>
+                                {c.platitCuCard ? <IconCard size={13} /> : <IconCheck size={13} />}
+                                <span>
+                                  {c.platitCuCard ? "Plătită cu cardul" : "Fără plată card"}
+                                </span>
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className={styles.receiptMeta}>
+                            <IconMapPin size={14} />
+                            <span>
+                              {[c.nume, c.adresaCompleta].filter(Boolean).join(" • ")}
+                            </span>
+                          </div>
+
+                          <ul className={styles.receiptItems}>
+                            {(c.produse || []).map((item) => {
+                              const focused = idMatch(focusedId, item.id);
+                              return (
+                                <li
+                                  key={`${c.numar}-${item.id}`}
+                                  className={
+                                    focused
+                                      ? `${styles.receiptItemRow} ${styles.receiptItemFocused}`
+                                      : styles.receiptItemRow
+                                  }
+                                >
+                                  <div className={styles.receiptItemInfo}>
+                                    <Link
+                                      to={`/produse/${item.id}`}
+                                      className={styles.itemTitleLink}
+                                    >
+                                      {item.titlu}
+                                    </Link>
+                                    <span className={`${styles.receiptQty} ${styles.tabular}`}>
+                                      × {item.cantitate} • {item.pret ?? "Gratuit"}
+                                    </span>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    className={
+                                      focused
+                                        ? `${styles.showcaseBtn} ${styles.showcaseBtnActive}`
+                                        : styles.showcaseBtn
+                                    }
+                                    onClick={() => handleFocusInShowcase(item.id, "comenzi")}
+                                  >
+                                    <IconEye size={14} />
+                                    <span>În vitrină</span>
+                                  </button>
+                                </li>
+                              );
+                            })}
+                          </ul>
+
+                          <div className={styles.receiptFoot}>
+                            <span className={`${styles.ecoTag} ${styles.tabular}`}>
+                              <IconLeaf size={14} />
+                              <span>−{c.co2Economisit || 0} kg CO₂</span>
+                            </span>
+                            <strong className={`${styles.receiptTotal} ${styles.tabular}`}>
+                              Total: {c.total} RON
+                            </strong>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </>
+              )}
+
+              {tab === "favorite" && (
+                <>
+                  <div className={styles.panelHeader}>
+                    <div>
+                      <h2 className={styles.panelTitle}>Obiecte salvate</h2>
+                      <p className={styles.panelSub}>
+                        Inspecție rapidă 3D sau adăugare directă în coșul tău.
+                      </p>
+                    </div>
+                  </div>
+
+                  {loading ? (
+                    <p className="info">Se încarcă produsele favorite...</p>
+                  ) : produseFavorite.length === 0 ? (
+                    <div className={styles.emptyState}>
+                      <span className={styles.emptyIcon} aria-hidden="true">
+                        <IconHeart size={24} />
+                      </span>
+                      <h3>Lista de favorite este goală</h3>
+                      <p className="info">
+                        Salvează anunțurile care te interesează pentru a le compara și revedea ușor.
+                      </p>
+                      <Link to="/produse" className={`btn ${styles.btnLink}`}>
+                        <span>Descoperă produse</span>
+                        <IconArrowRight size={15} />
+                      </Link>
+                    </div>
+                  ) : (
+                    <ul className={styles.itemList}>
+                      {produseFavorite.map((p) => {
+                        const focused = idMatch(focusedId, p.id);
+                        return (
+                          <li
+                            key={p.id}
+                            className={
+                              focused
+                                ? `${styles.itemCard} ${styles.cardFocused}`
+                                : styles.itemCard
+                            }
+                          >
+                            <div className={styles.favCardLayout}>
+                              {p.imagine && (
+                                <Link
+                                  to={`/produse/${p.id}`}
+                                  className={styles.thumbWrap}
+                                  aria-label={`Deschide ${p.titlu}`}
+                                >
+                                  <img
+                                    src={p.imagine}
+                                    alt={p.titlu}
+                                    className={styles.thumbImg}
+                                    loading="lazy"
+                                  />
+                                </Link>
+                              )}
+
+                              <div className={styles.cardBody}>
+                                <div className={styles.cardTopRow}>
+                                  <div className={styles.badgeRow}>
+                                    <span
+                                      className={`badge badge-${String(p.eticheta || "vanzare").toLowerCase()}`}
+                                    >
+                                      {ETICHETE_LABEL[p.eticheta] ?? p.eticheta}
+                                    </span>
+                                    {p.gata && (
+                                      <span className={styles.statusClosed}>Finalizat</span>
+                                    )}
+                                  </div>
+                                  <strong className={`${styles.priceVal} ${styles.tabular}`}>
+                                    {p.pret ?? "Gratuit"}
+                                  </strong>
+                                </div>
+
+                                <Link to={`/produse/${p.id}`} className={styles.itemTitleLink}>
+                                  {p.titlu}
+                                </Link>
+
+                                <div className={styles.metaLine}>
+                                  <span className={styles.metaChip}>
+                                    <IconMapPin size={13} />
+                                    <span>{p.zona ?? "Local"}</span>
+                                  </span>
+                                  <span className={`${styles.ecoChip} ${styles.tabular}`}>
+                                    <IconLeaf size={13} />
+                                    <span>−{calculeazaImpactEco(p).co2Kg} kg CO₂</span>
+                                  </span>
+                                </div>
+
+                                <div className={styles.cardActions}>
+                                  <button
+                                    type="button"
+                                    className={
+                                      focused
+                                        ? `${styles.showcaseBtn} ${styles.showcaseBtnActive}`
+                                        : styles.showcaseBtn
+                                    }
+                                    onClick={() => handleFocusInShowcase(p.id, "favorite")}
+                                  >
+                                    <IconEye size={14} />
+                                    <span>În vitrină</span>
+                                  </button>
+
+                                  {!p.gata && (
+                                    <button
+                                      type="button"
+                                      className={`btn ${styles.smallPrimaryBtn}`}
+                                      onClick={() => onAdaugaInCos && onAdaugaInCos(p)}
+                                    >
+                                      <IconCart size={14} />
+                                      <span>În coș</span>
+                                    </button>
+                                  )}
+
+                                  <button
+                                    type="button"
+                                    className={`btn-danger ${styles.compactDanger}`}
+                                    onClick={() => onToggleFavorite && onToggleFavorite(p.id)}
+                                  >
+                                    <IconClose size={13} />
+                                    <span>Scoate</span>
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </>
+              )}
+
+              {tab === "rezervari" && (
+                <>
+                  <div className={styles.panelHeader}>
+                    <div>
+                      <h2 className={styles.panelTitle}>Rezervări active (24h)</h2>
+                      <p className={styles.panelSub}>
+                        Întâlnirile programate pentru predare directă în comunitate.
+                      </p>
+                    </div>
+                  </div>
+
+                  {produseRezervate.length === 0 ? (
+                    <div className={styles.emptyState}>
+                      <span className={styles.emptyIcon} aria-hidden="true">
+                        <IconClock size={24} />
+                      </span>
+                      <h3>Nicio rezervare activă</h3>
+                      <p className="info">
+                        Poți rezerva un obiect pentru 24 de ore direct din pagina lui de detaliu.
+                      </p>
+                      <Link to="/produse" className={`btn ${styles.btnLink}`}>
+                        <span>Vezi anunțurile disponibile</span>
+                        <IconArrowRight size={15} />
+                      </Link>
+                    </div>
+                  ) : (
+                    <ul className={styles.itemList}>
+                      {produseRezervate.map((p) => {
+                        const focused = idMatch(focusedId, p.id);
+                        const ramas = formatTimpRamas(p.rezervare?.expiraLa, acum);
+                        const isBusy = idMatch(busyId, p.id);
+                        return (
+                          <li
+                            key={p.id}
+                            className={
+                              focused
+                                ? `${styles.itemCard} ${styles.cardFocused}`
+                                : styles.itemCard
+                            }
+                          >
+                            <div className={styles.cardBody}>
+                              <div className={styles.cardTopRow}>
+                                <span className={`${styles.timerBadge} ${styles.tabular}`}>
+                                  <IconClock size={13} />
+                                  <span>{ramas} rămase</span>
+                                </span>
+                                <strong className={`${styles.priceVal} ${styles.tabular}`}>
+                                  {p.pret ?? "Gratuit"}
+                                </strong>
+                              </div>
+
+                              <Link to={`/produse/${p.id}`} className={styles.itemTitleLink}>
+                                {p.titlu}
+                              </Link>
+
+                              <div className={styles.metaLine}>
+                                {p.rezervare?.interval && (
+                                  <span className={styles.metaChip}>
+                                    <span>Interval: {p.rezervare.interval}</span>
+                                  </span>
+                                )}
+                                {p.rezervare?.locatie && (
+                                  <span className={styles.metaChip}>
+                                    <IconMapPin size={13} />
+                                    <span>{p.rezervare.locatie}</span>
+                                  </span>
+                                )}
+                              </div>
+
+                              <div className={styles.cardActions}>
+                                <button
+                                  type="button"
+                                  className={
+                                    focused
+                                      ? `${styles.showcaseBtn} ${styles.showcaseBtnActive}`
+                                      : styles.showcaseBtn
+                                  }
+                                  onClick={() => handleFocusInShowcase(p.id, "rezervari")}
+                                >
+                                  <IconEye size={14} />
+                                  <span>În vitrină</span>
+                                </button>
+
+                                <Link
+                                  to={`/produse/${p.id}`}
+                                  className={styles.secondaryBtn}
+                                >
+                                  <span>Vezi anunțul</span>
+                                  <IconArrowRight size={14} />
+                                </Link>
+
+                                <button
+                                  type="button"
+                                  className={`btn-danger ${styles.compactDanger}`}
+                                  disabled={isBusy}
+                                  onClick={() => handleCancelRezervare(p)}
+                                >
+                                  <IconClose size={13} />
+                                    <span>{isBusy ? "Se anulează..." : "Anulează rezervarea"}</span>
+                                  </button>
+                                </div>
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </>
+                )}
+
+                {tab === "anunturi" && (
+                <>
+                  <div className={styles.anuntToolbar}>
+                    <div
+                      className={styles.miniFilterGroup}
+                      role="group"
+                      aria-label="Filtrare anunțuri"
+                    >
+                      {[
+                        { id: "toate", label: "Toate", count: produse.length },
+                        { id: "active", label: "Active", count: nrAnunturiActive },
+                        { id: "finalizate", label: "Finalizate", count: nrAnunturiFinalizate },
+                      ].map((f) => (
+                        <button
+                          key={f.id}
+                          type="button"
+                          className={
+                            anuntFiltru === f.id
+                              ? `${styles.miniFilterBtn} ${styles.miniFilterActive}`
+                              : styles.miniFilterBtn
+                          }
+                          onClick={() => {
+                            setAnuntFiltru(f.id);
+                            setAnuntPage(0);
+                          }}
+                          aria-pressed={anuntFiltru === f.id}
+                        >
+                          <span>{f.label}</span>
+                          <span className={styles.miniFilterCount}>{f.count}</span>
+                        </button>
+                      ))}
+                    </div>
+
+                    <button
+                      type="button"
+                      className={
+                        arataFormNou
+                          ? styles.secondaryBtn
+                          : `btn ${styles.publishToggleBtn}`
+                      }
+                      onClick={() => {
+                        setArataFormNou((prev) => !prev);
+                        setEditId(null);
+                      }}
+                      aria-expanded={arataFormNou}
+                    >
+                      {arataFormNou ? <IconClose size={15} /> : <IconPlus size={15} />}
+                      <span>{arataFormNou ? "Închide formularul" : "Publică anunț"}</span>
+                    </button>
+                  </div>
+
+                  {produse.length > 0 && (
+                    <div className={styles.anuntSearchRow}>
+                      <div className={styles.anuntSearchWrap}>
+                        <IconSearch size={15} className={styles.anuntSearchIcon} />
+                        <input
+                          type="text"
+                          className={styles.anuntSearchInput}
+                          value={anuntCautare}
+                          onChange={(e) => {
+                            setAnuntCautare(e.target.value);
+                            setAnuntPage(0);
+                          }}
+                          placeholder="Caută rapid în anunțurile tale după titlu, zonă sau preț..."
+                          aria-label="Caută în anunțurile tale"
+                        />
+                        {anuntCautare && (
+                          <button
+                            type="button"
+                            className={styles.anuntSearchClear}
+                            onClick={() => {
+                              setAnuntCautare("");
+                              setAnuntPage(0);
+                            }}
+                            aria-label="Șterge căutarea în anunțuri"
+                          >
+                            <IconClose size={13} />
+                          </button>
+                        )}
+                      </div>
+                      {anunturiFiltrate.length > ANUNTURI_PER_PAGE && (
+                        <span className={`${styles.anuntRangeMeta} ${styles.tabular}`}>
+                          {anuntPageStart + 1}–{anuntPageEnd} din {anunturiFiltrate.length}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  <AnimatePresence initial={false}>
+                    {arataFormNou && (
+                      <motion.div
+                        className={styles.newFormWrap}
+                        initial={{ opacity: 0, y: -8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -6 }}
+                        transition={{ duration: 0.22, ease: EASE_EXPO }}
+                      >
+                        <div className={styles.newFormHead}>
+                          <h3>Publică un anunț nou</h3>
+                          <p>Obiectul va apărea imediat și în Vitrina 3D din stânga.</p>
+                        </div>
+                        <ProdusForm
+                          categorii={categorii}
+                          onSubmit={handleCreateAnunt}
+                        />
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+
+                  {loading ? (
+                    <p className="info">Se încarcă anunțurile...</p>
+                  ) : anunturiFiltrate.length === 0 ? (
+                    <div className={styles.emptyState}>
+                      <span className={styles.emptyIcon} aria-hidden="true">
+                        <IconEdit size={24} />
+                      </span>
+                      <h3>
+                        {anuntCautare.trim()
+                          ? "Niciun anunț nu corespunde căutării"
+                          : anuntFiltru === "active"
+                            ? "Niciun anunț activ"
+                            : anuntFiltru === "finalizate"
+                              ? "Niciun anunț finalizat"
+                              : "Nu ai niciun anunț publicat"}
+                      </h3>
+                      <p className="info">
+                        {anuntCautare.trim()
+                          ? "Încearcă un alt termen sau șterge filtrul de căutare."
+                          : anuntFiltru === "toate"
+                            ? "Publică primul tău obiect pentru vânzare, schimb sau donație."
+                            : "Schimbă filtrul de mai sus pentru a vedea celelalte anunțuri."}
+                      </p>
+                      {anuntCautare.trim() && (
                         <button
                           type="button"
-                          className="btn"
-                          onClick={() => onAdaugaInCos(p)}
+                          className={styles.secondaryBtn}
+                          onClick={() => {
+                            setAnuntCautare("");
+                            setAnuntPage(0);
+                          }}
                         >
-                          + În coș
+                          <IconClose size={13} />
+                          <span>Șterge căutarea</span>
                         </button>
                       )}
-                      <button
-                        type="button"
-                        className="btn-danger"
-                        onClick={() => onToggleFavorite(p.id)}
-                      >
-                        Scoate
-                      </button>
                     </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {tab === "rezervari" && (
-        <div className="panel">
-          {produseRezervate.length === 0 ? (
-            <p className="info">
-              Nu ai nicio rezervare activă. Poți rezerva un produs pentru 24h direct din pagina lui de detaliu.
-            </p>
-          ) : (
-            <ul className={styles.manageList}>
-              {produseRezervate.map((p) => (
-                <li key={p.id} className={styles.manageRow}>
-                  <div>
-                    <Link to={`/produse/${p.id}`} className={styles.favTitle}>
-                      {p.titlu}
-                    </Link>
-                    <p className={styles.subMeta}>
-                      ⏳ {formatTimpRamas(p.rezervare?.expiraLa, acum)} rămase •{" "}
-                      {p.rezervare.interval} • {p.rezervare.locatie}
-                    </p>
-                  </div>
-                  <Link to={`/produse/${p.id}`} className="btn" style={{ textDecoration: "none" }}>
-                    Vezi anunțul
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
-
-      {tab === "anunturi" && (
-        <div className="panel">
-          {loading ? (
-            <p className="info">Se încarcă anunțurile...</p>
-          ) : (
-            <ul className={styles.manageList}>
-              {produse.map((p) => (
-                <li key={p.id} className={styles.manageItem}>
-                  {editId === p.id ? (
-                    <form className={styles.editForm} onSubmit={salveazaModificari}>
-                      <div className={styles.editGrid}>
-                        <input
-                          type="text"
-                          value={editForm.titlu}
-                          onChange={(e) =>
-                            setEditForm((prev) => ({ ...prev, titlu: e.target.value }))
-                          }
-                          placeholder="Titlu"
-                        />
-                        <select
-                          value={editForm.eticheta}
-                          onChange={(e) =>
-                            setEditForm((prev) => ({
-                              ...prev,
-                              eticheta: e.target.value,
-                            }))
-                          }
-                        >
-                          {ETICHETE.map((et) => (
-                            <option key={et.value} value={et.value}>
-                              {et.label}
-                            </option>
-                          ))}
-                        </select>
-                        <input
-                          type="text"
-                          value={editForm.pret}
-                          onChange={(e) =>
-                            setEditForm((prev) => ({ ...prev, pret: e.target.value }))
-                          }
-                          placeholder="Preț (ex: 150 RON / Gratuit)"
-                        />
-                        <input
-                          type="text"
-                          value={editForm.zona}
-                          onChange={(e) =>
-                            setEditForm((prev) => ({ ...prev, zona: e.target.value }))
-                          }
-                          placeholder="Zonă"
-                        />
-                      </div>
-                      <input
-                        type="text"
-                        value={editForm.descriere}
-                        onChange={(e) =>
-                          setEditForm((prev) => ({
-                            ...prev,
-                            descriere: e.target.value,
-                          }))
-                        }
-                        placeholder="Descriere"
-                      />
-                      <div className={styles.editActions}>
-                        <button type="submit" className="btn" disabled={salveazaEdit}>
-                          {salveazaEdit ? "Se salvează..." : "Salvează"}
-                        </button>
-                        <button
-                          type="button"
-                          className="btn-danger"
-                          onClick={() => setEditId(null)}
-                        >
-                          Renunță
-                        </button>
-                      </div>
-                    </form>
                   ) : (
-                    <div className={styles.manageRow}>
-                      <div>
-                        <Link to={`/produse/${p.id}`} className={styles.favTitle}>
-                          {p.titlu}
-                        </Link>
-                        <p className={styles.subMeta}>
-                          {ETICHETE_LABEL[p.eticheta] ?? p.eticheta} • {p.pret ?? "Gratuit"} •{" "}
-                          📍 {p.zona ?? "Local"} • 🌱 −{calculeazaImpactEco(p).co2Kg} kg CO₂
-                        </p>
-                      </div>
-                      <div className={styles.editActions}>
-                        <button
-                          type="button"
-                          className={styles.editBtn}
-                          onClick={() => pornesteEditare(p)}
-                        >
-                          ✏️ Editează
-                        </button>
-                        <button
-                          type="button"
-                          className="btn-danger"
-                          onClick={() => stergeAnunt(p.id)}
-                        >
-                          Șterge
-                        </button>
-                      </div>
-                    </div>
+                    <>
+                    <ul className={styles.itemList}>
+                      {anunturiPaginate.map((p) => {
+                        const focused = idMatch(focusedId, p.id);
+                        const isEditing = idMatch(editId, p.id);
+                        const isConfirmingDelete = idMatch(confirmDeleteId, p.id);
+                        const isBusy = idMatch(busyId, p.id);
+
+                        return (
+                          <li
+                            key={p.id}
+                            className={
+                              focused || isEditing
+                                ? `${styles.itemCard} ${styles.cardFocused}`
+                                : styles.itemCard
+                            }
+                          >
+                            {isEditing ? (
+                              <form
+                                className={styles.editForm}
+                                onSubmit={salveazaModificari}
+                                noValidate
+                              >
+                                <div className={styles.editFormTitle}>
+                                  <strong>Editare anunț</strong>
+                                  <span>Modificările se reflectă instant în vitrină.</span>
+                                </div>
+
+                                <div className={styles.editGrid}>
+                                  <label className={styles.field}>
+                                    <span className={styles.fieldLabel}>Titlu</span>
+                                    <input
+                                      type="text"
+                                      value={editForm.titlu}
+                                      onChange={(e) =>
+                                        setEditForm((prev) => ({
+                                          ...prev,
+                                          titlu: e.target.value,
+                                        }))
+                                      }
+                                      placeholder="Titlul obiectului"
+                                      maxLength={100}
+                                    />
+                                  </label>
+
+                                  <label className={styles.field}>
+                                    <span className={styles.fieldLabel}>Categorie</span>
+                                    <select
+                                      value={editForm.eticheta}
+                                      onChange={(e) =>
+                                        setEditForm((prev) => ({
+                                          ...prev,
+                                          eticheta: e.target.value,
+                                        }))
+                                      }
+                                    >
+                                      {ETICHETE.map((et) => (
+                                        <option key={et.value} value={et.value}>
+                                          {et.label}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  </label>
+
+                                  <label className={styles.field}>
+                                    <span className={styles.fieldLabel}>Preț</span>
+                                    <input
+                                      type="text"
+                                      value={editForm.pret}
+                                      onChange={(e) =>
+                                        setEditForm((prev) => ({
+                                          ...prev,
+                                          pret: e.target.value,
+                                        }))
+                                      }
+                                      placeholder="Ex: 150 RON / Gratuit"
+                                    />
+                                  </label>
+
+                                  <label className={styles.field}>
+                                    <span className={styles.fieldLabel}>Zonă</span>
+                                    <input
+                                      type="text"
+                                      value={editForm.zona}
+                                      onChange={(e) =>
+                                        setEditForm((prev) => ({
+                                          ...prev,
+                                          zona: e.target.value,
+                                        }))
+                                      }
+                                      placeholder="Oraș / Cartier"
+                                    />
+                                  </label>
+                                </div>
+
+                                <label className={styles.field}>
+                                  <span className={styles.fieldLabel}>Descriere</span>
+                                  <textarea
+                                    rows={2}
+                                    value={editForm.descriere}
+                                    onChange={(e) =>
+                                      setEditForm((prev) => ({
+                                        ...prev,
+                                        descriere: e.target.value,
+                                      }))
+                                    }
+                                    placeholder="Stare, dimensiuni, detalii predare..."
+                                  />
+                                </label>
+
+                                {editEroare && <p className="error">{editEroare}</p>}
+
+                                <div className={styles.inlineBtns}>
+                                  <button
+                                    type="submit"
+                                    className={`btn ${styles.actionBtn}`}
+                                    disabled={salveazaEdit}
+                                  >
+                                    <IconCheck size={14} />
+                                    <span>{salveazaEdit ? "Se salvează..." : "Salvează"}</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className={styles.secondaryBtn}
+                                    onClick={() => {
+                                      setEditId(null);
+                                      setEditEroare("");
+                                    }}
+                                  >
+                                    Anulează
+                                  </button>
+                                </div>
+                              </form>
+                            ) : (
+                              <div className={styles.cardBody}>
+                                <div className={styles.cardTopRow}>
+                                  <div className={styles.badgeRow}>
+                                    <span
+                                      className={`badge badge-${String(p.eticheta || "vanzare").toLowerCase()}`}
+                                    >
+                                      {ETICHETE_LABEL[p.eticheta] ?? p.eticheta}
+                                    </span>
+                                    <span
+                                      className={
+                                        p.gata ? styles.statusClosed : styles.statusActive
+                                      }
+                                    >
+                                      {p.gata ? "Finalizat" : "Activ"}
+                                    </span>
+                                  </div>
+                                  <strong className={`${styles.priceVal} ${styles.tabular}`}>
+                                    {p.pret ?? "Gratuit"}
+                                  </strong>
+                                </div>
+
+                                <Link to={`/produse/${p.id}`} className={styles.itemTitleLink}>
+                                  {p.titlu}
+                                </Link>
+
+                                <div className={styles.metaLine}>
+                                  <span className={styles.metaChip}>
+                                    <IconMapPin size={13} />
+                                    <span>{p.zona ?? "Local"}</span>
+                                  </span>
+                                  <span className={`${styles.ecoChip} ${styles.tabular}`}>
+                                    <IconLeaf size={13} />
+                                    <span>−{calculeazaImpactEco(p).co2Kg} kg CO₂</span>
+                                  </span>
+                                </div>
+
+                                {isConfirmingDelete ? (
+                                  <div className={styles.deleteConfirmBar} role="alert">
+                                    <span className={styles.deleteConfirmText}>
+                                      Confirmă ștergerea definitivă?
+                                    </span>
+                                    <div className={styles.inlineBtns}>
+                                      <button
+                                        type="button"
+                                        className={styles.dangerSolidBtn}
+                                        disabled={isBusy}
+                                        onClick={() => confirmaStergereAnunt(p.id)}
+                                      >
+                                        <IconTrash size={13} />
+                                        <span>{isBusy ? "Se șterge..." : "Confirmă ștergerea"}</span>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        className={styles.secondaryBtn}
+                                        disabled={isBusy}
+                                        onClick={() => setConfirmDeleteId(null)}
+                                      >
+                                        Anulează
+                                      </button>
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <div className={styles.cardActions}>
+                                    <button
+                                      type="button"
+                                      className={
+                                        focused
+                                          ? `${styles.showcaseBtn} ${styles.showcaseBtnActive}`
+                                          : styles.showcaseBtn
+                                      }
+                                      onClick={() => handleFocusInShowcase(p.id, "anunturi")}
+                                    >
+                                      <IconEye size={14} />
+                                      <span>În vitrină</span>
+                                    </button>
+
+                                    <button
+                                      type="button"
+                                      className={styles.secondaryBtn}
+                                      disabled={isBusy}
+                                      onClick={() => handleToggleGata(p)}
+                                    >
+                                      {p.gata ? <IconRecycle size={14} /> : <IconCheck size={14} />}
+                                      <span>{p.gata ? "Reactivează" : "Finalizat"}</span>
+                                    </button>
+
+                                    <button
+                                      type="button"
+                                      className={styles.secondaryBtn}
+                                      onClick={() => pornesteEditare(p)}
+                                    >
+                                      <IconEdit size={14} />
+                                      <span>Editează</span>
+                                    </button>
+
+                                    <button
+                                      type="button"
+                                      className={`btn-danger ${styles.compactDanger}`}
+                                      onClick={() => setConfirmDeleteId(p.id)}
+                                    >
+                                      <IconTrash size={14} />
+                                      <span>Șterge</span>
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+
+                    {totalAnuntPages > 1 && (
+                      <nav
+                        className={styles.paginationBar}
+                        aria-label="Paginare anunțurile mele"
+                      >
+                        <span className={`${styles.paginationMeta} ${styles.tabular}`}>
+                          Afișate {anuntPageStart + 1}–{anuntPageEnd} din{" "}
+                          {anunturiFiltrate.length}
+                        </span>
+
+                        <div className={styles.paginationControls}>
+                          <button
+                            type="button"
+                            className={styles.pageNavBtn}
+                            onClick={() => handleChangeAnuntPage(safeAnuntPage - 1)}
+                            disabled={safeAnuntPage <= 0}
+                            aria-label="Pagina anterioară"
+                          >
+                            ‹
+                          </button>
+
+                          <div className={styles.pageNumbers}>
+                            {anuntPaginationItems.map((item) =>
+                              typeof item === "string" ? (
+                                <span
+                                  key={item}
+                                  className={styles.pageEllipsis}
+                                  aria-hidden="true"
+                                >
+                                  …
+                                </span>
+                              ) : (
+                                <button
+                                  key={item}
+                                  type="button"
+                                  className={
+                                    item === safeAnuntPage
+                                      ? `${styles.pageBtn} ${styles.pageBtnActive}`
+                                      : styles.pageBtn
+                                  }
+                                  onClick={() => handleChangeAnuntPage(item)}
+                                  aria-current={
+                                    item === safeAnuntPage ? "page" : undefined
+                                  }
+                                  aria-label={`Pagina ${item + 1}`}
+                                >
+                                  {item + 1}
+                                </button>
+                              )
+                            )}
+                          </div>
+
+                          <button
+                            type="button"
+                            className={styles.pageNavBtn}
+                            onClick={() => handleChangeAnuntPage(safeAnuntPage + 1)}
+                            disabled={safeAnuntPage >= totalAnuntPages - 1}
+                            aria-label="Pagina următoare"
+                          >
+                            ›
+                          </button>
+                        </div>
+                      </nav>
+                    )}
+                    </>
                   )}
-                </li>
-              ))}
-            </ul>
-          )}
+                </>
+              )}
+            </motion.div>
+          </AnimatePresence>
         </div>
-      )}
+      </div>
     </section>
   );
 }

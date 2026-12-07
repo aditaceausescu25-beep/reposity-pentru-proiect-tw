@@ -1,13 +1,82 @@
-import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { fetchProdus, fetchProduse, updateProdus } from "../api.js";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+} from "framer-motion";
+import {
+  deleteProdus,
+  fetchCategorii,
+  fetchProdus,
+  fetchProduse,
+  updateProdus,
+} from "../api.js";
+import {
+  EASE_EXPO,
   ETICHETE_LABEL,
+  SPRING_SNAPPY,
   calculeazaImpactEco,
   formatTimpRamas,
   obtineGalerie,
 } from "../constants.js";
+import {
+  IconArrowLeft,
+  IconArrowRight,
+  IconCart,
+  IconCheck,
+  IconClock,
+  IconClose,
+  IconCompare,
+  IconEdit,
+  IconHeart,
+  IconLeaf,
+  IconMapPin,
+  IconMaximize,
+  IconMessage,
+  IconRecycle,
+  IconShare,
+  IconShield,
+  IconStar,
+  IconTrash,
+} from "../components/Icons.jsx";
+import { ScrollReveal } from "../components/MotionPrimitives.jsx";
+import ProductStage3D from "../components/ProductStage3D.jsx";
+import ProdusForm from "../components/ProdusForm.jsx";
+import Reviews3DWall from "../components/Reviews3DWall.jsx";
+import BarterTriangleModal from "../components/BarterTriangleModal.jsx";
+import {
+  construiesteMesajLant,
+  creeazaStareTriunghi,
+  detecteazaLanturiCuOfertaPrimita,
+  detecteazaLanturiSchimb,
+} from "../utils/barterChains.js";
 import styles from "./ProdusDetaliuPage.module.css";
+
+const DECISION_CONTAINER = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.065,
+      delayChildren: 0.14,
+    },
+  },
+};
+
+const DECISION_ITEM = {
+  hidden: { opacity: 0, y: 18 },
+  show: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.46,
+      ease: EASE_EXPO,
+    },
+  },
+};
 
 const MESAJE_RAPIDE = [
   "Bună! Mai este disponibil?",
@@ -90,27 +159,22 @@ function comentariiImplicite(produs) {
   return seturi[Number.isNaN(index) ? 0 : index];
 }
 
-function initiale(nume) {
-  return (nume || "U")
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase() ?? "")
-    .join("");
-}
-
 export default function ProdusDetaliuPage({
   onAdaugaInCos,
   favorite = [],
   compara = [],
   onToggleFavorite,
   onToggleCompara,
+  onTrimiteMesajConversatie,
 }) {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [produs, setProdus] = useState(null);
+  const [categorii, setCategorii] = useState([]);
   const [toateProdusele, setToateProdusele] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [editare, setEditare] = useState(false);
 
   const [tabActiv, setTabActiv] = useState("poveste");
   const [fotoIndex, setFotoIndex] = useState(0);
@@ -122,6 +186,7 @@ export default function ProdusDetaliuPage({
   const [mesajDeschis, setMesajDeschis] = useState(false);
   const [textMesaj, setTextMesaj] = useState("");
   const [mesajTrimis, setMesajTrimis] = useState(false);
+  const [ultimaConvId, setUltimaConvId] = useState(null);
 
   const [rezervaDeschis, setRezervaDeschis] = useState(false);
   const [numeRezervare, setNumeRezervare] = useState("");
@@ -131,6 +196,8 @@ export default function ProdusDetaliuPage({
   const [salveazaRezervare, setSalveazaRezervare] = useState(false);
 
   const [schimbDeschis, setSchimbDeschis] = useState(false);
+  const [triunghiDeschis, setTriunghiDeschis] = useState(false);
+  const [ofertaPentruTriunghi, setOfertaPentruTriunghi] = useState(null);
   const [autorSchimb, setAutorSchimb] = useState("");
   const [produsOferitSelect, setProdusOferitSelect] = useState("");
   const [produsOferitText, setProdusOferitText] = useState("");
@@ -150,7 +217,22 @@ export default function ProdusDetaliuPage({
   const [trimiteComentariu, setTrimiteComentariu] = useState(false);
   const [voturiUtile, setVoturiUtile] = useState({});
 
-  const [tilt, setTilt] = useState({ rx: 0, ry: 0, mx: 50, my: 50 });
+  const [arataMiniBar, setArataMiniBar] = useState(false);
+  const prefersReduced = useReducedMotion();
+  const { scrollYProgress } = useScroll();
+  const scrollScaleX = useSpring(scrollYProgress, {
+    stiffness: 220,
+    damping: 32,
+    restDelta: 0.001,
+  });
+
+  useEffect(() => {
+    function handleScroll() {
+      setArataMiniBar(window.scrollY > 440);
+    }
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -161,20 +243,28 @@ export default function ProdusDetaliuPage({
 
   useEffect(() => {
     let ignore = false;
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    const reduceMotion = window.matchMedia?.(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
 
-    fetchProdus(id)
-      .then((data) => {
+    Promise.all([fetchProdus(id), fetchCategorii()])
+      .then(([data, dateCategorii]) => {
         if (!ignore) {
           setProdus(data);
+          setCategorii(Array.isArray(dateCategorii) ? dateCategorii : []);
           setError(null);
+          setEditare(false);
           setTabActiv("poveste");
           setFotoIndex(0);
           setAdaugatRecent(false);
           setMesajTrimis(false);
           setMesajDeschis(false);
+          setUltimaConvId(null);
           setRezervaDeschis(false);
           setSchimbDeschis(false);
+          setTriunghiDeschis(false);
+          setOfertaPentruTriunghi(null);
           setEroareComentariu("");
         }
       })
@@ -221,26 +311,37 @@ export default function ProdusDetaliuPage({
     return () => window.removeEventListener("keydown", handleKey);
   }, [lightboxDeschis, galerie.length]);
 
-  function handleMouseMove(e) {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = (e.clientX - rect.left) / rect.width;
-    const y = (e.clientY - rect.top) / rect.height;
-    setTilt({
-      rx: (0.5 - y) * 9,
-      ry: (x - 0.5) * 9,
-      mx: Math.round(x * 100),
-      my: Math.round(y * 100),
-    });
-  }
-
-  function handleMouseLeave() {
-    setTilt({ rx: 0, ry: 0, mx: 50, my: 50 });
-  }
+  useEffect(() => {
+    if (!schimbDeschis) return;
+    function handleEsc(e) {
+      if (e.key === "Escape") setSchimbDeschis(false);
+    }
+    window.addEventListener("keydown", handleEsc);
+    return () => window.removeEventListener("keydown", handleEsc);
+  }, [schimbDeschis]);
 
   function handleAdauga() {
     if (!produs || produs.gata) return;
     onAdaugaInCos(produs);
     setAdaugatRecent(true);
+  }
+
+  // „Modifică” din CRUD (Etapa 10)
+  async function handleSaveEdit(modificari) {
+    const actualizat = await updateProdus(produs.id, modificari);
+    setProdus(actualizat);
+    setEditare(false);
+  }
+
+  async function handleDeleteProdus() {
+    if (!produs) return;
+    if (!window.confirm(`Ștergi „${produs.titlu}”?`)) return;
+    try {
+      await deleteProdus(produs.id);
+      navigate("/produse");
+    } catch (err) {
+      setError(err.message);
+    }
   }
 
   function handleCopiazaLink() {
@@ -253,7 +354,17 @@ export default function ProdusDetaliuPage({
 
   function handleTrimiteMesaj(e) {
     e.preventDefault();
-    if (!textMesaj.trim()) return;
+    const curat = textMesaj.trim();
+    if (!curat) return;
+    const convId = onTrimiteMesajConversatie?.({
+      produsId: produs.id,
+      produsTitlu: produs.titlu,
+      produsPret: produs.pret,
+      produsZona: produs.zona,
+      vanzator: `Vânzător ${produs.zona?.split(",")[0] || "local"}`,
+      text: curat,
+    });
+    if (convId) setUltimaConvId(convId);
     setMesajTrimis(true);
     setTextMesaj("");
   }
@@ -386,11 +497,11 @@ export default function ProdusDetaliuPage({
     e.preventDefault();
     if (!autorComentariu.trim()) {
       setEroareComentariu("Te rugăm să îți scrii numele.");
-      return;
+      return false;
     }
     if (textComentariu.trim().length < 4) {
       setEroareComentariu("Comentariul trebuie să aibă cel puțin 4 caractere.");
-      return;
+      return false;
     }
 
     setEroareComentariu("");
@@ -425,6 +536,7 @@ export default function ProdusDetaliuPage({
       setRatingComentariu(5);
       setTrimiteComentariu(false);
     }
+    return true;
   }
 
   function handleToggleUtil(comentariuId) {
@@ -432,6 +544,48 @@ export default function ProdusDetaliuPage({
       ...prev,
       [comentariuId]: !prev[comentariuId],
     }));
+  }
+
+  const lanturiSchimb = useMemo(() => {
+    if (!produs || produs.eticheta !== "Schimb") return [];
+    const pool = toateProdusele.some((item) => String(item.id) === String(produs.id))
+      ? toateProdusele
+      : [produs, ...toateProdusele];
+    return detecteazaLanturiSchimb(pool, produs.id, 6);
+  }, [produs, toateProdusele]);
+
+  const lanturiPentruModal = useMemo(() => {
+    if (!produs) return [];
+    if (ofertaPentruTriunghi) {
+      const pool = toateProdusele.some((item) => String(item.id) === String(produs.id))
+        ? toateProdusele
+        : [produs, ...toateProdusele];
+      return detecteazaLanturiCuOfertaPrimita(
+        pool,
+        produs,
+        ofertaPentruTriunghi,
+        5
+      );
+    }
+    return lanturiSchimb;
+  }, [produs, toateProdusele, ofertaPentruTriunghi, lanturiSchimb]);
+
+  function handlePropuneLantSchimb(lant, numePropunator, notaExtra = "") {
+    if (!produs || !lant) return null;
+    const nodA = lant.noduri?.[0] || produs;
+    const text = construiesteMesajLant(lant, numePropunator, notaExtra);
+    const barterChain = creeazaStareTriunghi(lant, numePropunator, notaExtra);
+    return (
+      onTrimiteMesajConversatie?.({
+        produsId: nodA.id ?? produs.id,
+        produsTitlu: nodA.titlu || produs.titlu,
+        produsPret: nodA.pret || produs.pret,
+        produsZona: nodA.zona || produs.zona,
+        vanzator: `Grup Schimb ${(nodA.zona || produs.zona)?.split(",")[0] || "local"}`,
+        text,
+        barterChain,
+      }) ?? null
+    );
   }
 
   if (loading) {
@@ -451,7 +605,7 @@ export default function ProdusDetaliuPage({
         <p className="error" data-testid="error">
           Produsul nu a putut fi încărcat: {error ?? "Element inexistent"}
         </p>
-        <Link to="/" className={styles.backLink}>
+        <Link to="/produse" className={styles.backLink}>
           ← Înapoi la toate anunțurile
         </Link>
       </section>
@@ -483,174 +637,199 @@ export default function ProdusDetaliuPage({
 
   return (
     <section className={styles.showcase} data-testid="detail">
-      <div className={styles.ambientOrbOne} aria-hidden="true" />
-      <div className={styles.ambientOrbTwo} aria-hidden="true" />
+      <motion.div
+        className={styles.scrollProgress}
+        style={{ scaleX: scrollScaleX }}
+        aria-hidden="true"
+      />
+
+      <AnimatePresence>
+        {arataMiniBar && !produs.gata && (
+          <motion.div
+            className={styles.miniBuyBar}
+            initial={{ opacity: 0, y: -16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -16 }}
+            transition={{ duration: 0.24, ease: EASE_EXPO }}
+          >
+            <div className={styles.miniBuyInner}>
+              <div className={styles.miniBuyInfo}>
+                {produs.imagine && (
+                  <img
+                    src={produs.imagine}
+                    alt=""
+                    className={styles.miniBuyThumb}
+                  />
+                )}
+                <div className={styles.miniBuyText}>
+                  <strong>{produs.titlu}</strong>
+                  <span>{produs.pret ?? "Gratuit"}</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                className={`btn ${styles.miniBuyBtn}`}
+                onClick={handleAdauga}
+              >
+                {adaugatRecent ? <IconCheck size={15} /> : <IconCart size={15} />}
+                <span>{adaugatRecent ? "În coș" : "Adaugă în coș"}</span>
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <div className={styles.topNav}>
-        <Link to="/" className={styles.backPill}>
-          <span>←</span> Înapoi la toate anunțurile
+        <Link to="/produse" className={styles.backPill}>
+          <IconArrowLeft size={15} />
+          <span>Înapoi la anunțuri</span>
         </Link>
-        <div className={styles.breadcrumb}>
-          <span>Explorează</span>
-          <span>/</span>
-          <span>{etichetaText}</span>
-          <span>/</span>
-          <span className={styles.crumbCurrent}>#{produs.id}</span>
+
+        <div className={styles.actionToolbar}>
+          {onToggleFavorite && (
+            <button
+              type="button"
+              className={
+                esteFavorit
+                  ? `${styles.toolBtn} ${styles.toolBtnActive}`
+                  : styles.toolBtn
+              }
+              onClick={(e) => onToggleFavorite(produs.id, e)}
+            >
+              <IconHeart size={15} filled={esteFavorit} />
+              <span>{esteFavorit ? "Salvat" : "Salvează"}</span>
+            </button>
+          )}
+          {onToggleCompara && (
+            <button
+              type="button"
+              className={
+                inCompara
+                  ? `${styles.toolBtn} ${styles.toolBtnActive}`
+                  : styles.toolBtn
+              }
+              onClick={() => onToggleCompara(produs)}
+            >
+              <IconCompare size={15} />
+              <span>{inCompara ? "În comparație" : "Compară"}</span>
+            </button>
+          )}
+          <button
+            type="button"
+            className={styles.toolBtn}
+            onClick={handleCopiazaLink}
+          >
+            {copiatLink ? <IconCheck size={15} /> : <IconShare size={15} />}
+            <span>{copiatLink ? "Link copiat" : "Distribuie"}</span>
+          </button>
+          <button
+            type="button"
+            className={
+              editare
+                ? `${styles.toolBtn} ${styles.toolBtnActive}`
+                : styles.toolBtn
+            }
+            onClick={() => setEditare((prev) => !prev)}
+            data-testid="detail-edit"
+          >
+            <IconEdit size={15} />
+            <span>{editare ? "Închide editarea" : "Editează"}</span>
+          </button>
+          <button
+            type="button"
+            className={`${styles.toolBtn} ${styles.toolBtnDanger}`}
+            onClick={handleDeleteProdus}
+            data-testid="detail-delete"
+          >
+            <IconTrash size={15} />
+            <span>Șterge</span>
+          </button>
+          {fotoCurenta && (
+            <button
+              type="button"
+              className={styles.toolBtn}
+              onClick={() => setLightboxDeschis(true)}
+              aria-label="Mărește imaginea"
+              title="Mărește imaginea"
+            >
+              <IconMaximize size={15} />
+            </button>
+          )}
         </div>
       </div>
 
-      <div className={styles.heroGrid}>
-        <div className={styles.visualCol}>
-          <div
-            className={styles.imageStage}
-            onMouseMove={handleMouseMove}
-            onMouseLeave={handleMouseLeave}
-            style={{
-              "--rx": `${tilt.rx}deg`,
-              "--ry": `${tilt.ry}deg`,
-              "--mx": `${tilt.mx}%`,
-              "--my": `${tilt.my}%`,
-            }}
-          >
-            <div className={styles.stageGlow} aria-hidden="true" />
-
-            {fotoCurenta ? (
-              <img
-                src={fotoCurenta.url}
-                alt={produs.titlu}
-                style={{
-                  objectPosition: fotoCurenta.position,
-                  transform: `scale(${fotoCurenta.scale})`,
-                }}
-                className={
-                  produs.gata
-                    ? `${styles.heroImage} ${styles.heroImageDone}`
-                    : styles.heroImage
-                }
-                onClick={() => setLightboxDeschis(true)}
-              />
-            ) : (
-              <div className={styles.noImage}>Fără fotografie</div>
-            )}
-
-            <div className={styles.floatingTop}>
-              <span className={`badge badge-${etichetaKey} ${styles.heroBadge}`}>
-                {etichetaText}
-              </span>
-              <span
-                className={
-                  produs.gata
-                    ? `${styles.livePill} ${styles.livePillOff}`
-                    : styles.livePill
-                }
-              >
-                <span className={styles.pulseDot} />
-                {produs.gata
-                  ? "Indisponibil"
-                  : esteRezervat
-                    ? `Rezervat (${timpRezervare})`
-                    : "Disponibil acum"}
-              </span>
-            </div>
-
-            <div className={styles.floatingBottom}>
-              <span className={styles.glassChip}>
-                📍 {produs.zona ?? "Predare locală"}
-              </span>
-
-              <div className={styles.stageTools}>
-                {onToggleFavorite && (
-                  <button
-                    type="button"
-                    className={styles.glassBtn}
-                    onClick={(e) => onToggleFavorite(produs.id, e)}
-                    title={
-                      esteFavorit ? "Scoate de la favorite" : "Salvează la favorite"
-                    }
-                  >
-                    {esteFavorit ? "♥ Salvat" : "♡ Salvează"}
-                  </button>
-                )}
-                {onToggleCompara && (
-                  <button
-                    type="button"
-                    className={styles.glassBtn}
-                    onClick={() => onToggleCompara(produs)}
-                    title="Adaugă la comparație"
-                  >
-                    {inCompara ? "✓ În comparație" : "⇄ Compară"}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className={styles.glassBtn}
-                  onClick={handleCopiazaLink}
-                  title="Copiază link-ul anunțului"
-                >
-                  {copiatLink ? "✓ Copiat" : "↗ Distribuie"}
-                </button>
-                {fotoCurenta && (
-                  <button
-                    type="button"
-                    className={styles.glassBtn}
-                    onClick={() => setLightboxDeschis(true)}
-                    title="Mărește imaginea"
-                  >
-                    ⤢
-                  </button>
-                )}
-              </div>
-            </div>
+      {editare && (
+        <section className={`panel ${styles.editPanel}`} aria-label="Editează produsul">
+          <div className={styles.editPanelHead}>
+            <h2>Editează anunțul</h2>
+            <button
+              type="button"
+              className={styles.cancelEditBtn}
+              onClick={() => setEditare(false)}
+            >
+              Renunță
+            </button>
           </div>
+          <ProdusForm
+            key={`edit-${produs.id}-${produs.titlu}`}
+            categorii={categorii}
+            initial={produs}
+            onSubmit={handleSaveEdit}
+            submitLabel="Salvează"
+            resetDupaSalvare={false}
+            arataStatus
+          />
+        </section>
+      )}
 
-          {galerie.length > 1 && (
-            <div className={styles.thumbStrip}>
-              {galerie.map((foto, idx) => (
-                <button
-                  key={`${foto.url}-${idx}`}
-                  type="button"
-                  className={
-                    idx === indexSigur
-                      ? `${styles.thumbBtn} ${styles.thumbActive}`
-                      : styles.thumbBtn
-                  }
-                  onClick={() => setFotoIndex(idx)}
-                >
-                  <img
-                    src={foto.url}
-                    alt={foto.label}
-                    style={{
-                      objectPosition: foto.position,
-                      transform: `scale(${foto.scale})`,
-                    }}
-                  />
-                  <span>{foto.label}</span>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+      <div className={styles.heroGrid}>
+        <ProductStage3D
+          produs={produs}
+          galerie={galerie}
+          indexSigur={indexSigur}
+          onSelectFoto={setFotoIndex}
+          onOpenLightbox={() => setLightboxDeschis(true)}
+          etichetaKey={etichetaKey}
+          etichetaText={etichetaText}
+          eco={eco}
+          esteRezervat={esteRezervat}
+          timpRezervare={timpRezervare}
+        />
 
-        <div className={styles.decisionCard}>
-          <div className={styles.eyebrowRow}>
+        <motion.div
+          key={`decision-${produs.id}`}
+          className={styles.decisionCard}
+          variants={DECISION_CONTAINER}
+          initial={prefersReduced ? false : "hidden"}
+          animate="show"
+        >
+          <motion.div className={styles.eyebrowRow} variants={DECISION_ITEM}>
             <span className={styles.eyebrow}>
-              Anunț #{produs.id} • {etichetaText}
+              Anunț #{produs.id} • {etichetaText} •{" "}
+              {produs.categorie_nume ?? "Fără categorie"}
+              {produs.created_at
+                ? ` • ${new Date(produs.created_at).toLocaleDateString("ro-RO")}`
+                : ""}
             </span>
             <a href="#comentarii" className={styles.ratingPill}>
-              ★ {medieRating} ({comentarii.length})
+              <IconStar size={14} filled className={styles.starInline} />
+              <span>
+                {medieRating} ({comentarii.length})
+              </span>
             </a>
-          </div>
+          </motion.div>
 
-          <h1
+          <motion.h1
             className={
               produs.gata ? `${styles.title} ${styles.titleDone}` : styles.title
             }
             data-testid="detail-title"
+            variants={DECISION_ITEM}
           >
             {produs.titlu}
-          </h1>
+          </motion.h1>
 
-          <div className={styles.priceBanner}>
+          <motion.div className={styles.priceBanner} variants={DECISION_ITEM}>
             <div>
               <span className={styles.priceLabel}>
                 {produs.eticheta === "Donatie"
@@ -662,18 +841,21 @@ export default function ProdusDetaliuPage({
               <div className={styles.priceValue}>{produs.pret ?? "-"}</div>
             </div>
             <span className={styles.ecoBadge}>
-              🌱 −{eco.co2Kg} kg CO₂
+              <IconLeaf size={14} />
+              <span>−{eco.co2Kg} kg CO₂</span>
             </span>
-          </div>
+          </motion.div>
 
-          <p className={styles.leadDesc}>
+          <motion.p className={styles.leadDesc} variants={DECISION_ITEM}>
             {produs.descriere ?? "Produs disponibil în comunitatea Târg Local."}
-          </p>
+          </motion.p>
 
           {esteRezervat && (
-            <div className={styles.reservedBox}>
+            <motion.div className={styles.reservedBox} variants={DECISION_ITEM}>
               <div>
-                <strong>⏳ Rezervat temporar ({timpRezervare} rămase)</strong>
+                <strong>
+                  <IconClock size={14} /> Rezervat temporar ({timpRezervare} rămase)
+                </strong>
                 <span>
                   De {produs.rezervare.nume} • {produs.rezervare.interval} •{" "}
                   {produs.rezervare.locatie}
@@ -686,12 +868,12 @@ export default function ProdusDetaliuPage({
               >
                 Eliberează
               </button>
-            </div>
+            </motion.div>
           )}
 
           {!produs.gata ? (
-            <div className={styles.ctaGroup}>
-              <button
+            <motion.div className={styles.ctaGroup} variants={DECISION_ITEM}>
+              <motion.button
                 type="button"
                 className={
                   adaugatRecent
@@ -699,12 +881,19 @@ export default function ProdusDetaliuPage({
                     : styles.ctaPrimary
                 }
                 onClick={handleAdauga}
+                whileHover={{ y: -2 }}
+                whileTap={{ scale: 0.98 }}
               >
                 <span className={styles.ctaShine} aria-hidden="true" />
-                {adaugatRecent
-                  ? "✓ Adăugat în coș — mai adaugă unul"
-                  : "+ Adaugă în coș"}
-              </button>
+                <span className={styles.ctaContent}>
+                  {adaugatRecent ? <IconCheck size={17} /> : <IconCart size={17} />}
+                  <span>
+                    {adaugatRecent
+                      ? "Adăugat în coș — mai adaugă unul"
+                      : "Adaugă în coș"}
+                  </span>
+                </span>
+              </motion.button>
 
               <div className={styles.secondaryActions}>
                 <button
@@ -712,14 +901,16 @@ export default function ProdusDetaliuPage({
                   className={styles.secBtn}
                   onClick={() => setSchimbDeschis(true)}
                 >
-                  🤝 Propune un schimb
+                  <IconRecycle size={15} />
+                  <span>Propune un schimb</span>
                 </button>
                 <button
                   type="button"
                   className={styles.secBtn}
                   onClick={() => setRezervaDeschis((prev) => !prev)}
                 >
-                  ⏳ {esteRezervat ? "Modifică rezervarea" : "Rezervă 24h"}
+                  <IconClock size={15} />
+                  <span>{esteRezervat ? "Modifică rezervarea" : "Rezervă 24h"}</span>
                 </button>
               </div>
 
@@ -731,10 +922,12 @@ export default function ProdusDetaliuPage({
                     value={numeRezervare}
                     onChange={(e) => setNumeRezervare(e.target.value)}
                     placeholder="Numele tău"
+                    aria-label="Numele tău pentru rezervare"
                   />
                   <select
                     value={intervalRezervare}
                     onChange={(e) => setIntervalRezervare(e.target.value)}
+                    aria-label="Interval orar întâlnire"
                   >
                     {INTERVALE_ORARE.map((slot) => (
                       <option key={slot} value={slot}>
@@ -747,6 +940,7 @@ export default function ProdusDetaliuPage({
                     value={locIntalnire}
                     onChange={(e) => setLocIntalnire(e.target.value)}
                     placeholder={`Punct public (ex: Metrou ${produs.zona ?? "Centru"})`}
+                    aria-label="Punct de întâlnire"
                   />
                   {eroareRezervare && <p className="error">{eroareRezervare}</p>}
                   <button
@@ -766,324 +960,285 @@ export default function ProdusDetaliuPage({
                   Deschide coșul și finalizează →
                 </Link>
               )}
-            </div>
+            </motion.div>
           ) : (
-            <div className={styles.soldBanner}>
+            <motion.div className={styles.soldBanner} variants={DECISION_ITEM}>
               Acest produs și-a găsit deja un nou proprietar.
-            </div>
+            </motion.div>
           )}
 
-          <div className={styles.trustStrip}>
+          <motion.div className={styles.trustStrip} variants={DECISION_ITEM}>
             <div className={styles.trustItem}>
-              <span>🌱</span>
+              <IconLeaf size={17} className={styles.trustIconSage} />
               <div>
-                <strong>−{eco.co2Kg} kg CO₂</strong>
-                <small>{eco.categorie}</small>
+                <strong>{eco.categorie}</strong>
+                <small>Economie circulară</small>
               </div>
             </div>
             <div className={styles.trustItem}>
-              <span>🤝</span>
+              <IconMapPin size={17} className={styles.trustIconAccent} />
               <div>
                 <strong>Predare directă</strong>
                 <small>{produs.zona ?? "Local"}</small>
               </div>
             </div>
             <div className={styles.trustItem}>
-              <span>⚡</span>
+              <IconShield size={17} className={styles.trustIconSage} />
               <div>
                 <strong>0% comision</strong>
                 <small>Direct cu vecinii</small>
               </div>
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       </div>
 
       <div className={styles.contentGrid}>
         <div className={styles.mainFlow}>
-          <div className={`panel ${styles.detailsPanel}`}>
+          <ScrollReveal>
+            <div className={`panel ${styles.detailsPanel}`}>
             <div className={styles.tabsHeader} role="tablist">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tabActiv === "poveste"}
-                className={
-                  tabActiv === "poveste"
-                    ? `${styles.tabBtn} ${styles.tabActive}`
-                    : styles.tabBtn
-                }
-                onClick={() => setTabActiv("poveste")}
-              >
-                Povestea produsului
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tabActiv === "oferte"}
-                className={
-                  tabActiv === "oferte"
-                    ? `${styles.tabBtn} ${styles.tabActive}`
-                    : styles.tabBtn
-                }
-                onClick={() => setTabActiv("oferte")}
-              >
-                Oferte & Schimburi ({oferte.length})
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tabActiv === "predare"}
-                className={
-                  tabActiv === "predare"
-                    ? `${styles.tabBtn} ${styles.tabActive}`
-                    : styles.tabBtn
-                }
-                onClick={() => setTabActiv("predare")}
-              >
-                Predare & Impact
-              </button>
-            </div>
-
-            {tabActiv === "poveste" && (
-              <div className={styles.tabBody}>
-                <div className={styles.quoteCard}>
-                  <span className={styles.quoteLabel}>
-                    De ce își caută un nou proprietar
-                  </span>
-                  <blockquote>
-                    „
-                    {produs.motivVanzare && produs.motivVanzare !== "-"
-                      ? produs.motivVanzare
-                      : "Nu îl mai folosim și vrem să se bucure altcineva de el."}
-                    ”
-                  </blockquote>
-                  <p className={styles.storyFull}>
-                    {produs.descriere ?? "Fără descriere suplimentară."}
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {tabActiv === "oferte" && (
-              <div className={styles.tabBody}>
-                <div className={styles.offersLayout}>
-                  <div className={styles.offersListWrap}>
-                    <h3>Propuneri primite</h3>
-                    {oferte.length === 0 ? (
-                      <p className="info">
-                        Nu există încă oferte sau propuneri de schimb. Fii primul!
-                      </p>
-                    ) : (
-                      <ul className={styles.offersList}>
-                        {oferte.map((o) => (
-                          <li key={o.id} className={styles.offerItem}>
-                            <div>
-                              <span className={styles.offerAuthor}>{o.autor}</span>
-                              {o.tip === "schimb" && (
-                                <span className={styles.tradeDetail}>
-                                  🤝 Oferă: <strong>{o.produsOferit}</strong>
-                                </span>
-                              )}
-                            </div>
-                            <strong className={styles.offerAmount}>
-                              {o.tip === "schimb"
-                                ? o.valoare > 0
-                                  ? `+ ${o.valoare} RON`
-                                  : "Schimb direct"
-                                : `${o.valoare} RON`}
-                            </strong>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-
-                  {!produs.gata && (
-                    <form
-                      className={styles.offerForm}
-                      onSubmit={handleTrimiteOferta}
-                    >
-                      <h3>Propune un preț</h3>
-                      <input
-                        type="text"
-                        value={autorOferta}
-                        onChange={(e) => setAutorOferta(e.target.value)}
-                        placeholder="Numele tău"
-                      />
-                      <input
-                        type="number"
-                        min="1"
-                        value={valoareOferta}
-                        onChange={(e) => setValoareOferta(e.target.value)}
-                        placeholder="Suma propusă (RON)"
-                      />
-                      {eroareOferta && <p className="error">{eroareOferta}</p>}
-                      <button
-                        type="submit"
-                        className="btn"
-                        disabled={trimiteOferta}
-                      >
-                        {trimiteOferta ? "Se trimite..." : "Trimite oferta"}
-                      </button>
-                      <button
-                        type="button"
-                        className={styles.secBtn}
-                        onClick={() => setSchimbDeschis(true)}
-                      >
-                        🤝 Sau propune un schimb
-                      </button>
-                    </form>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {tabActiv === "predare" && (
-              <div className={styles.tabBody}>
-                <div className={styles.safetyGrid}>
-                  <div className={styles.safetyItem}>
-                    <strong>1. Întâlnire într-un loc public</strong>
-                    <p>
-                      Recomandăm predarea personală în zona{" "}
-                      <strong>{produs.zona ?? "locală"}</strong>, într-un spațiu
-                      ușor accesibil.
-                    </p>
-                  </div>
-                  <div className={styles.safetyItem}>
-                    <strong>2. Impact ecologic real</strong>
-                    <p>
-                      Reutilizând acest obiect economisești aproximativ{" "}
-                      <strong>{eco.co2Kg} kg CO₂</strong> față de cumpărarea
-                      unui produs nou.
-                    </p>
-                  </div>
-                  <div className={styles.safetyItem}>
-                    <strong>3. Plată flexibilă</strong>
-                    <p>
-                      Donațiile și schimburile nu necesită card bancar; pentru
-                      vânzări poți achita sigur la finalizare.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div id="comentarii" className={`panel ${styles.commentsPanel}`}>
-            <div className={styles.commentsHeader}>
-              <div>
-                <h2>Comentarii din comunitate ({comentarii.length})</h2>
-                <p className={styles.commentsSub}>
-                  Întrebări, impresii și păreri de la ceilalți utilizatori
-                </p>
-              </div>
-              <div className={styles.ratingSummary}>
-                <span className={styles.ratingBig}>★ {medieRating}</span>
-                <small>din 5</small>
-              </div>
-            </div>
-
-            <form
-              className={styles.commentForm}
-              onSubmit={handleAdaugaComentariu}
-              noValidate
-            >
-              <div className={styles.commentFormTop}>
-                <input
-                  type="text"
-                  value={autorComentariu}
-                  onChange={(e) => setAutorComentariu(e.target.value)}
-                  placeholder="Numele tău"
-                  className={styles.commentNameInput}
-                />
-
-                <div
-                  className={styles.starPicker}
-                  role="radiogroup"
-                  aria-label="Alege nota"
-                >
-                  <span>Notă:</span>
-                  {[1, 2, 3, 4, 5].map((stea) => (
-                    <button
-                      key={stea}
-                      type="button"
-                      className={
-                        stea <= ratingComentariu
-                          ? `${styles.starBtn} ${styles.starActive}`
-                          : styles.starBtn
-                      }
-                      onClick={() => setRatingComentariu(stea)}
-                      aria-label={`${stea} stele`}
-                    >
-                      ★
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <textarea
-                rows="3"
-                value={textComentariu}
-                onChange={(e) => setTextComentariu(e.target.value)}
-                placeholder="Lasă un comentariu sau o întrebare despre acest produs..."
-                className={styles.commentTextarea}
-              />
-
-              {eroareComentariu && <p className="error">{eroareComentariu}</p>}
-
-              <div className={styles.commentFormActions}>
-                <button
-                  type="submit"
-                  className="btn"
-                  disabled={trimiteComentariu}
-                >
-                  {trimiteComentariu ? "Se publică..." : "Publică comentariul"}
-                </button>
-              </div>
-            </form>
-
-            <ul className={styles.commentsList}>
-              {comentarii.map((c) => {
-                const aVotat = Boolean(voturiUtile[c.id]);
-                const totalUtil = (c.util || 0) + (aVotat ? 1 : 0);
-
+              {[
+                { id: "poveste", label: "Povestea produsului" },
+                { id: "oferte", label: `Oferte & Schimburi (${oferte.length})` },
+                { id: "predare", label: "Predare & Impact" },
+              ].map((t) => {
+                const isActive = tabActiv === t.id;
                 return (
-                  <li key={c.id} className={styles.commentCard}>
-                    <div className={styles.commentAvatar}>
-                      {initiale(c.autor)}
-                    </div>
-                    <div className={styles.commentBody}>
-                      <div className={styles.commentMeta}>
-                        <div>
-                          <strong>{c.autor}</strong>
-                          <span className={styles.commentDate}>{c.data}</span>
-                        </div>
-                        <span
-                          className={styles.commentStars}
-                          aria-label={`${c.rating || 5} din 5 stele`}
-                        >
-                          {"★".repeat(c.rating || 5)}
-                          {"☆".repeat(5 - (c.rating || 5))}
-                        </span>
-                      </div>
-                      <p className={styles.commentText}>{c.text}</p>
-                      <button
-                        type="button"
-                        className={
-                          aVotat
-                            ? `${styles.helpfulBtn} ${styles.helpfulActive}`
-                            : styles.helpfulBtn
-                        }
-                        onClick={() => handleToggleUtil(c.id)}
-                      >
-                        👍 Util ({totalUtil})
-                      </button>
-                    </div>
-                  </li>
+                  <button
+                    key={t.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    className={
+                      isActive
+                        ? `${styles.tabBtn} ${styles.tabActive}`
+                        : styles.tabBtn
+                    }
+                    onClick={() => setTabActiv(t.id)}
+                  >
+                    {isActive && (
+                      <motion.span
+                        layoutId="detail-tab-pill"
+                        className={styles.tabPillBg}
+                        transition={SPRING_SNAPPY}
+                      />
+                    )}
+                    <span className={styles.tabBtnLabel}>{t.label}</span>
+                  </button>
                 );
               })}
-            </ul>
-          </div>
+            </div>
+
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={tabActiv}
+                className={styles.tabBody}
+                role="tabpanel"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.22, ease: EASE_EXPO }}
+              >
+                {tabActiv === "poveste" && (
+                  <div className={styles.quoteCard}>
+                    <span className={styles.quoteLabel}>
+                      De ce își caută un nou proprietar
+                    </span>
+                    <blockquote>
+                      „
+                      {produs.motivVanzare && produs.motivVanzare !== "-"
+                        ? produs.motivVanzare
+                        : "Nu îl mai folosim și vrem să se bucure altcineva de el."}
+                      ”
+                    </blockquote>
+                    <p className={styles.storyFull}>
+                      {produs.descriere ?? "Fără descriere suplimentară."}
+                    </p>
+                  </div>
+                )}
+
+                {tabActiv === "oferte" && (
+                  <div className={styles.offersTabStack}>
+                    <div className={styles.offersLayout}>
+                      <div className={styles.offersListWrap}>
+                        <h3>Propuneri primite</h3>
+                        {oferte.length === 0 ? (
+                          <p className="info">
+                            Nu există încă oferte sau propuneri de schimb. Fii primul!
+                          </p>
+                        ) : (
+                          <ul className={styles.offersList}>
+                            {oferte.map((o) => {
+                              const esteOfertaSchimb =
+                                o.tip === "schimb" || Boolean(o.produsOferit);
+                              return (
+                                <li key={o.id} className={styles.offerItem}>
+                                  <div className={styles.offerMeta}>
+                                    <span className={styles.offerAuthor}>
+                                      {o.autor}
+                                    </span>
+                                    {esteOfertaSchimb && (
+                                      <span className={styles.tradeDetail}>
+                                        <IconRecycle size={13} /> Oferă:{" "}
+                                        <strong>{o.produsOferit}</strong>
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className={styles.offerRight}>
+                                    <strong className={styles.offerAmount}>
+                                      {esteOfertaSchimb
+                                        ? o.valoare > 0
+                                          ? `+ ${o.valoare} RON`
+                                          : "Schimb direct"
+                                        : `${o.valoare} RON`}
+                                    </strong>
+                                    {esteOfertaSchimb && (
+                                      <button
+                                        type="button"
+                                        className={styles.offerTriangleBtn}
+                                        onClick={() => {
+                                          setOfertaPentruTriunghi(o);
+                                          setTriunghiDeschis(true);
+                                        }}
+                                      >
+                                        <IconRecycle size={13} />
+                                        <span>Schimb în 3</span>
+                                      </button>
+                                    )}
+                                  </div>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        )}
+                      </div>
+
+                      {!produs.gata && (
+                        <form
+                          className={styles.offerForm}
+                          onSubmit={handleTrimiteOferta}
+                        >
+                          <h3>Propune un preț</h3>
+                          <input
+                            type="text"
+                            value={autorOferta}
+                            onChange={(e) => setAutorOferta(e.target.value)}
+                            placeholder="Numele tău"
+                            aria-label="Numele tău pentru ofertă"
+                          />
+                          <input
+                            type="number"
+                            min="1"
+                            value={valoareOferta}
+                            onChange={(e) => setValoareOferta(e.target.value)}
+                            placeholder="Suma propusă (RON)"
+                            aria-label="Suma propusă în RON"
+                          />
+                          {eroareOferta && <p className="error">{eroareOferta}</p>}
+                          <button
+                            type="submit"
+                            className="btn"
+                            disabled={trimiteOferta}
+                          >
+                            {trimiteOferta ? "Se trimite..." : "Trimite oferta"}
+                          </button>
+                          <button
+                            type="button"
+                            className={styles.secBtn}
+                            onClick={() => setSchimbDeschis(true)}
+                          >
+                            <IconRecycle size={15} />
+                            <span>Sau propune un schimb</span>
+                          </button>
+                        </form>
+                      )}
+                    </div>
+
+                    {produs.eticheta === "Schimb" && lanturiSchimb.length > 0 && (
+                      <div className={styles.barterBanner}>
+                        <div className={styles.barterBannerInfo}>
+                          <span className={styles.barterBannerIcon} aria-hidden="true">
+                            <IconRecycle size={17} />
+                          </span>
+                          <div className={styles.barterBannerText}>
+                            <strong>N-ai găsit un schimb direct?</strong>
+                            <p>
+                              Am găsit{" "}
+                              {lanturiSchimb.length}{" "}
+                              {lanturiSchimb.length === 1
+                                ? "schimb în 3"
+                                : "schimburi în 3"}{" "}
+                              pentru acest anunț.
+                            </p>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          className={styles.barterTriggerBtn}
+                          onClick={() => {
+                            setOfertaPentruTriunghi(null);
+                            setTriunghiDeschis(true);
+                          }}
+                        >
+                          <span>Vezi schimbul în 3</span>
+                          <IconArrowRight size={14} />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {tabActiv === "predare" && (
+                  <div className={styles.safetyGrid}>
+                    <div className={styles.safetyItem}>
+                      <strong>1. Întâlnire într-un loc public</strong>
+                      <p>
+                        Recomandăm predarea personală în zona{" "}
+                        <strong>{produs.zona ?? "locală"}</strong>, într-un spațiu
+                        ușor accesibil.
+                      </p>
+                    </div>
+                    <div className={styles.safetyItem}>
+                      <strong>2. Impact ecologic real</strong>
+                      <p>
+                        Reutilizând acest obiect economisești aproximativ{" "}
+                        <strong>{eco.co2Kg} kg CO₂</strong> față de cumpărarea
+                        unui produs nou.
+                      </p>
+                    </div>
+                    <div className={styles.safetyItem}>
+                      <strong>3. Plată flexibilă</strong>
+                      <p>
+                        Donațiile și schimburile nu necesită card bancar; pentru
+                        vânzări poți achita sigur la finalizare.
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </motion.div>
+            </AnimatePresence>
+            </div>
+          </ScrollReveal>
+
+          <ScrollReveal delay={0.06}>
+            <Reviews3DWall
+              comentarii={comentarii}
+              medieRating={medieRating}
+              autor={autorComentariu}
+              onChangeAutor={setAutorComentariu}
+              text={textComentariu}
+              onChangeText={setTextComentariu}
+              rating={ratingComentariu}
+              onChangeRating={setRatingComentariu}
+              eroare={eroareComentariu}
+              trimite={trimiteComentariu}
+              onSubmit={handleAdaugaComentariu}
+              voturiUtile={voturiUtile}
+              onToggleUtil={handleToggleUtil}
+            />
+          </ScrollReveal>
         </div>
 
         <aside className={styles.sideRail}>
@@ -1108,17 +1263,29 @@ export default function ProdusDetaliuPage({
                 setMesajTrimis(false);
               }}
             >
-              {mesajDeschis
-                ? "Închide fereastra de mesaj"
-                : "💬 Trimite un mesaj vânzătorului"}
+              <IconMessage size={15} />
+              <span>
+                {mesajDeschis
+                  ? "Închide fereastra de mesaj"
+                  : "Trimite un mesaj vânzătorului"}
+              </span>
             </button>
 
             {mesajDeschis && (
               <div className={styles.msgDrawer}>
                 {mesajTrimis ? (
-                  <p className={styles.msgSuccess}>
-                    ✓ Mesajul tău a fost trimis! Vei primi răspuns în curând.
-                  </p>
+                  <div className={styles.msgSuccessBox}>
+                    <p className={styles.msgSuccess}>
+                      ✓ Mesajul tău a fost trimis! Vei primi răspuns în curând.
+                    </p>
+                    <Link
+                      to="/conversatii"
+                      state={ultimaConvId ? { convId: ultimaConvId } : undefined}
+                      className={styles.msgConvLink}
+                    >
+                      Vezi în Conversații →
+                    </Link>
+                  </div>
                 ) : (
                   <>
                     <div className={styles.quickChips}>
@@ -1142,6 +1309,7 @@ export default function ProdusDetaliuPage({
                         value={textMesaj}
                         onChange={(e) => setTextMesaj(e.target.value)}
                         placeholder="Scrie mesajul tău..."
+                        aria-label="Mesaj pentru vânzător"
                       />
                       <button type="submit" className="btn">
                         Trimite
@@ -1175,8 +1343,8 @@ export default function ProdusDetaliuPage({
                 <dd>{produs.zona ?? "Nespecificat"}</dd>
               </div>
               <div className={styles.specRow}>
-                <dt>Eco-Impact</dt>
-                <dd>🌱 −{eco.co2Kg} kg CO₂</dd>
+                <dt>Categorie eco</dt>
+                <dd>{eco.categorie}</dd>
               </div>
               <div className={styles.specRow}>
                 <dt>Cod anunț</dt>
@@ -1188,11 +1356,13 @@ export default function ProdusDetaliuPage({
       </div>
 
       {recomandari.length > 0 && (
-        <div className={styles.relatedSection}>
+        <ScrollReveal>
+          <div className={styles.relatedSection}>
           <div className={styles.relatedHeader}>
             <h2>Alte descoperiri din comunitate</h2>
-            <Link to="/" className={styles.seeAllLink}>
-              Vezi toate →
+            <Link to="/produse" className={styles.seeAllLink}>
+              <span>Vezi toate</span>
+              <IconArrowRight size={15} />
             </Link>
           </div>
           <div className={styles.relatedGrid}>
@@ -1223,146 +1393,185 @@ export default function ProdusDetaliuPage({
               </Link>
             ))}
           </div>
-        </div>
+          </div>
+        </ScrollReveal>
       )}
 
-      {schimbDeschis && (
-        <div
-          className={styles.modalBackdrop}
-          onClick={() => setSchimbDeschis(false)}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Propune un schimb"
-        >
-          <form
-            className={`panel ${styles.tradeModal}`}
-            onClick={(e) => e.stopPropagation()}
-            onSubmit={handlePropuneSchimb}
+      <AnimatePresence>
+        {schimbDeschis && (
+          <motion.div
+            className={styles.modalBackdrop}
+            onClick={() => setSchimbDeschis(false)}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Propune un schimb"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
           >
-            <div className={styles.tradeHeader}>
-              <h2>🤝 Propune un schimb</h2>
+            <motion.form
+              className={`panel ${styles.tradeModal}`}
+              data-lenis-prevent
+              onClick={(e) => e.stopPropagation()}
+              onSubmit={handlePropuneSchimb}
+              initial={{ opacity: 0, scale: 0.94, y: 16 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 12 }}
+              transition={{ duration: 0.24, ease: EASE_EXPO }}
+            >
+              <div className={styles.tradeHeader}>
+                <h2 className={styles.tradeTitle}>
+                  <IconRecycle size={19} />
+                  <span>Propune un schimb</span>
+                </h2>
+                <button
+                  type="button"
+                  className={styles.tradeClose}
+                  onClick={() => setSchimbDeschis(false)}
+                  aria-label="Închide fereastra de schimb"
+                >
+                  <IconClose size={15} />
+                </button>
+              </div>
+              <p className={styles.tradeIntro}>
+                Pentru <strong>{produs.titlu}</strong> — alege un produs existent sau scrie ce oferi la schimb.
+              </p>
+
+              <label className={styles.tradeField}>
+                Numele tău
+                <input
+                  type="text"
+                  value={autorSchimb}
+                  onChange={(e) => setAutorSchimb(e.target.value)}
+                  placeholder="Ex: Maria Popescu"
+                />
+              </label>
+
+              {alteProduseActive.length > 0 && (
+                <label className={styles.tradeField}>
+                  Alege un produs din listă (opțional)
+                  <select
+                    value={produsOferitSelect}
+                    onChange={(e) => setProdusOferitSelect(e.target.value)}
+                  >
+                    <option value="">— Sau scrie mai jos produsul tău —</option>
+                    {alteProduseActive.map((p) => (
+                      <option key={p.id} value={p.titlu}>
+                        {p.titlu} ({p.pret ?? "Gratuit"})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+
+              <label className={styles.tradeField}>
+                Ce oferi la schimb
+                <input
+                  type="text"
+                  value={produsOferitText}
+                  onChange={(e) => setProdusOferitText(e.target.value)}
+                  placeholder="Ex: Căști Bluetooth aproape noi / Cărți SF"
+                />
+              </label>
+
+              <label className={styles.tradeField}>
+                Diferență suplimentară în RON (opțional)
+                <input
+                  type="number"
+                  min="0"
+                  value={diferentaSchimb}
+                  onChange={(e) => setDiferentaSchimb(e.target.value)}
+                  placeholder="0"
+                />
+              </label>
+
+              {eroareSchimb && <p className="error">{eroareSchimb}</p>}
+
+              <button type="submit" className="btn" disabled={trimiteSchimb}>
+                {trimiteSchimb ? "Se trimite propunerea..." : "Trimite propunerea de schimb"}
+              </button>
+            </motion.form>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {lightboxDeschis && fotoCurenta && (
+          <motion.div
+            className={styles.lightbox}
+            onClick={() => setLightboxDeschis(false)}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Imagine mărită"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+          >
+            <button
+              type="button"
+              className={styles.lightboxClose}
+              onClick={() => setLightboxDeschis(false)}
+              aria-label="Închide imaginea"
+            >
+              <IconClose size={18} />
+            </button>
+
+            {galerie.length > 1 && (
               <button
                 type="button"
-                className={styles.tradeClose}
-                onClick={() => setSchimbDeschis(false)}
+                className={`${styles.lightboxNav} ${styles.lightboxPrev}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setFotoIndex((prev) => (prev - 1 + galerie.length) % galerie.length);
+                }}
+                aria-label="Imaginea anterioară"
               >
-                ✕
+                ‹
               </button>
-            </div>
-            <p className={styles.tradeIntro}>
-              Pentru <strong>{produs.titlu}</strong> — alege un produs existent sau scrie ce oferi la schimb.
-            </p>
-
-            <label className={styles.tradeField}>
-              Numele tău
-              <input
-                type="text"
-                value={autorSchimb}
-                onChange={(e) => setAutorSchimb(e.target.value)}
-                placeholder="Ex: Maria Popescu"
-              />
-            </label>
-
-            {alteProduseActive.length > 0 && (
-              <label className={styles.tradeField}>
-                Alege un produs din listă (opțional)
-                <select
-                  value={produsOferitSelect}
-                  onChange={(e) => setProdusOferitSelect(e.target.value)}
-                >
-                  <option value="">— Sau scrie mai jos produsul tău —</option>
-                  {alteProduseActive.map((p) => (
-                    <option key={p.id} value={p.titlu}>
-                      {p.titlu} ({p.pret ?? "Gratuit"})
-                    </option>
-                  ))}
-                </select>
-              </label>
             )}
 
-            <label className={styles.tradeField}>
-              Ce oferi la schimb
-              <input
-                type="text"
-                value={produsOferitText}
-                onChange={(e) => setProdusOferitText(e.target.value)}
-                placeholder="Ex: Căști Bluetooth aproape noi / Cărți SF"
-              />
-            </label>
+            <motion.img
+              key={`lb-${indexSigur}-${fotoCurenta.url}`}
+              src={fotoCurenta.url}
+              alt={produs.titlu}
+              className={styles.lightboxImg}
+              onClick={(e) => e.stopPropagation()}
+              initial={{ opacity: 0, scale: 0.92 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.94 }}
+              transition={{ duration: 0.24, ease: EASE_EXPO }}
+            />
 
-            <label className={styles.tradeField}>
-              Diferență suplimentară în RON (opțional)
-              <input
-                type="number"
-                min="0"
-                value={diferentaSchimb}
-                onChange={(e) => setDiferentaSchimb(e.target.value)}
-                placeholder="0"
-              />
-            </label>
+            {galerie.length > 1 && (
+              <button
+                type="button"
+                className={`${styles.lightboxNav} ${styles.lightboxNext}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setFotoIndex((prev) => (prev + 1) % galerie.length);
+                }}
+                aria-label="Imaginea următoare"
+              >
+                ›
+              </button>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-            {eroareSchimb && <p className="error">{eroareSchimb}</p>}
-
-            <button type="submit" className="btn" disabled={trimiteSchimb}>
-              {trimiteSchimb ? "Se trimite propunerea..." : "Trimite propunerea de schimb"}
-            </button>
-          </form>
-        </div>
-      )}
-
-      {lightboxDeschis && fotoCurenta && (
-        <div
-          className={styles.lightbox}
-          onClick={() => setLightboxDeschis(false)}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Imagine mărită"
-        >
-          <button
-            type="button"
-            className={styles.lightboxClose}
-            onClick={() => setLightboxDeschis(false)}
-            aria-label="Închide imaginea"
-          >
-            ✕
-          </button>
-
-          {galerie.length > 1 && (
-            <button
-              type="button"
-              className={`${styles.lightboxNav} ${styles.lightboxPrev}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                setFotoIndex((prev) => (prev - 1 + galerie.length) % galerie.length);
-              }}
-              aria-label="Imaginea anterioară"
-            >
-              ‹
-            </button>
-          )}
-
-          <img
-            src={fotoCurenta.url}
-            alt={produs.titlu}
-            className={styles.lightboxImg}
-            onClick={(e) => e.stopPropagation()}
-          />
-
-          {galerie.length > 1 && (
-            <button
-              type="button"
-              className={`${styles.lightboxNav} ${styles.lightboxNext}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                setFotoIndex((prev) => (prev + 1) % galerie.length);
-              }}
-              aria-label="Imaginea următoare"
-            >
-              ›
-            </button>
-          )}
-        </div>
-      )}
+      <BarterTriangleModal
+        deschis={triunghiDeschis}
+        lanturi={lanturiPentruModal}
+        toateProdusele={toateProdusele}
+        ofertaInitiala={ofertaPentruTriunghi}
+        onInchide={() => {
+          setTriunghiDeschis(false);
+          setOfertaPentruTriunghi(null);
+        }}
+        onPropuneLant={handlePropuneLantSchimb}
+      />
     </section>
   );
 }

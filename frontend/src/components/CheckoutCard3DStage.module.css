@@ -1,0 +1,929 @@
+.stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  padding: 28px 20px 22px;
+  border: 1px solid var(--glass-border);
+  background:
+    radial-gradient(
+      circle at 50% 18%,
+      color-mix(in srgb, var(--accent) 16%, transparent),
+      transparent 58%
+    ),
+    radial-gradient(
+      circle at 50% 92%,
+      color-mix(in srgb, var(--sage) 16%, transparent),
+      transparent 55%
+    ),
+    var(--glass-bg);
+  backdrop-filter: blur(18px);
+  box-shadow: var(--shadow-glass);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.stageApproved {
+  background:
+    radial-gradient(
+      circle at 50% 16%,
+      color-mix(in srgb, var(--sage) 22%, transparent),
+      transparent 60%
+    ),
+    radial-gradient(
+      circle at 82% 84%,
+      color-mix(in srgb, var(--accent) 14%, transparent),
+      transparent 52%
+    ),
+    var(--glass-bg);
+}
+
+.studioGlow {
+  position: absolute;
+  inset: -30% 10% auto;
+  height: 220px;
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, var(--amber) 20%, transparent),
+    transparent 70%
+  );
+  filter: blur(26px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.stageApproved .studioGlow {
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, var(--sage) 28%, transparent),
+    transparent 70%
+  );
+}
+
+.arena {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px 0 30px;
+}
+
+/* Scena 3D card */
+.cardScene {
+  --rx: 0deg;
+  --ry: 0deg;
+  --mx: 50%;
+  --my: 50%;
+  --sheen-o: 0;
+  position: relative;
+  z-index: 3;
+  width: min(388px, 100%);
+  height: 232px;
+  perspective: 1250px;
+  user-select: none;
+}
+
+.cardInteractive {
+  cursor: grab;
+}
+
+.cardInteractive:active {
+  cursor: grabbing;
+}
+
+.tiltLayer,
+.floatLayer,
+.flipper {
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.tiltLayer {
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 0.2s var(--ease-smooth);
+}
+
+.flipper {
+  position: relative;
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  border-radius: 22px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+  color: #f8f4ee;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.42),
+    0 24px 48px -12px rgba(18, 15, 13, 0.46),
+    0 8px 20px rgba(18, 15, 13, 0.22);
+}
+
+:global(:root[data-theme="dark"]) .face {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.6),
+    0 28px 54px -10px rgba(0, 0, 0, 0.72),
+    0 0 0 1px rgba(245, 240, 232, 0.12);
+}
+
+.faceFront {
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.frontBank {
+  background:
+    radial-gradient(circle at 86% 16%, rgba(239, 116, 82, 0.54), transparent 50%),
+    radial-gradient(circle at 14% 90%, rgba(56, 161, 114, 0.44), transparent 54%),
+    linear-gradient(135deg, #191614 0%, #2d2621 48%, #14110f 100%);
+}
+
+.frontEco {
+  background:
+    radial-gradient(circle at 84% 16%, rgba(239, 116, 82, 0.44), transparent 52%),
+    radial-gradient(circle at 16% 86%, rgba(88, 201, 150, 0.52), transparent 56%),
+    linear-gradient(135deg, #13251d 0%, #1d3c2f 52%, #29201a 100%);
+}
+
+.metallicGrain {
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+    114deg,
+    rgba(255, 255, 255, 0.032) 0px,
+    rgba(255, 255, 255, 0.032) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+  pointer-events: none;
+}
+
+.holoSheen {
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  opacity: calc(0.24 + var(--sheen-o) * 0.74);
+  background:
+    radial-gradient(
+      270px circle at var(--mx) var(--my),
+      rgba(255, 255, 255, 0.42) 0%,
+      rgba(242, 162, 116, 0.22) 28%,
+      rgba(126, 226, 184, 0.22) 52%,
+      transparent 76%
+    ),
+    conic-gradient(
+      from 110deg at var(--mx) var(--my),
+      rgba(242, 132, 102, 0.2),
+      rgba(240, 178, 84, 0.2),
+      rgba(88, 201, 150, 0.24),
+      rgba(154, 198, 255, 0.18),
+      rgba(242, 132, 102, 0.2)
+    );
+  mix-blend-mode: screen;
+  transition: opacity 0.28s ease;
+}
+
+/* Fascicul laser holographic animat vertical (doar GPU transform) */
+.laserSweep {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 76px;
+  z-index: 4;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: laserScanVertical 1.35s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.laserTrail {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(126, 226, 184, 0.16) 58%,
+    rgba(242, 132, 102, 0.28) 92%,
+    rgba(255, 255, 255, 0.4) 100%
+  );
+}
+
+.laserCore {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    #7ee2b8 18%,
+    #ffffff 50%,
+    #f79d84 82%,
+    transparent 100%
+  );
+  box-shadow:
+    0 0 12px rgba(126, 226, 184, 0.95),
+    0 0 24px rgba(242, 132, 102, 0.72);
+}
+
+/* Front layout */
+.frontTop {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.chipStage {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.chipPulses {
+  position: absolute;
+  inset: -14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.chipWave {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(247, 157, 132, 0.85);
+  box-shadow: 0 0 12px rgba(242, 132, 102, 0.45);
+  animation: chipRipple 1.45s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.chipWaveEco {
+  border-color: rgba(126, 226, 184, 0.9);
+  box-shadow: 0 0 14px rgba(88, 201, 150, 0.55);
+}
+
+.chipWave2 {
+  animation-delay: 0.72s;
+}
+
+.emvChip {
+  position: relative;
+  width: 44px;
+  height: 32px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #fbe8bc 0%, #dca84e 52%, #a26d1c 100%);
+  border: 1px solid rgba(255, 255, 255, 0.52);
+  box-shadow:
+    0 0 18px rgba(240, 178, 84, 0.45),
+    inset 0 0 0 1px rgba(28, 25, 23, 0.22);
+  overflow: hidden;
+}
+
+.chipH {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: rgba(28, 25, 23, 0.28);
+}
+
+.chipV {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  background: rgba(28, 25, 23, 0.28);
+}
+
+.ecoChip {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #13251d;
+  background: linear-gradient(135deg, #b5f5d8 0%, #68d3a4 55%, #3aa374 100%);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 0 18px rgba(126, 226, 184, 0.48);
+}
+
+.brandBadge {
+  font-size: 0.86rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #f8f4ee;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.4);
+}
+
+.ecoHeaderTag {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(126, 226, 184, 0.16);
+  border: 1px solid rgba(126, 226, 184, 0.38);
+  color: #c8fae3;
+}
+
+.maskedNumber {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.46);
+}
+
+.maskDots {
+  color: rgba(248, 244, 238, 0.66);
+}
+
+.lastFour {
+  color: #ffffff;
+  font-weight: 800;
+}
+
+.ecoCenter {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.ecoImpactPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  background: rgba(19, 37, 29, 0.72);
+  border: 1px solid rgba(126, 226, 184, 0.45);
+  color: #a6f4d0;
+  font-size: 0.94rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.ecoSubtag {
+  font-size: 0.74rem;
+  letter-spacing: 0.05em;
+  color: rgba(248, 244, 238, 0.78);
+}
+
+.frontBottom {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.frontMeta,
+.frontMetaRight {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.frontMetaRight {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.frontLabel {
+  font-size: 0.64rem;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: rgba(248, 244, 238, 0.7);
+}
+
+.frontValue {
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Verso Digital Pass Aprobat */
+.faceBack {
+  transform: rotateY(180deg);
+  padding: 16px 0 15px;
+  background:
+    radial-gradient(circle at 18% 12%, rgba(88, 201, 150, 0.42), transparent 52%),
+    radial-gradient(circle at 86% 88%, rgba(239, 116, 82, 0.34), transparent 54%),
+    linear-gradient(145deg, #131c18 0%, #1c2822 48%, #151210 100%);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: left;
+}
+
+.passHeader {
+  position: relative;
+  z-index: 2;
+  padding: 0 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.passTitleGroup {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.passCheckBadge {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #7ee2b8;
+  background: rgba(126, 226, 184, 0.14);
+  box-shadow: 0 0 18px rgba(88, 201, 150, 0.36);
+}
+
+.passCheckSvg {
+  width: 30px;
+  height: 30px;
+}
+
+.passCheckCircle {
+  stroke-dasharray: 84;
+  stroke-dashoffset: 84;
+  animation: drawStroke 0.65s var(--ease-out-expo) 0.48s forwards;
+}
+
+.passCheckPath {
+  stroke-dasharray: 30;
+  stroke-dashoffset: 30;
+  animation: drawStroke 0.48s var(--ease-out-expo) 0.72s forwards;
+}
+
+.passStatusLabel {
+  display: block;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+  color: #8ef0c7;
+}
+
+.passOrderNo {
+  display: block;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.verifiedChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #f8f4ee;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  flex-shrink: 0;
+}
+
+.holoBand {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  padding: 5px 16px;
+  background: linear-gradient(
+    90deg,
+    rgba(242, 132, 102, 0.38) 0%,
+    rgba(240, 178, 84, 0.44) 26%,
+    rgba(126, 226, 184, 0.48) 54%,
+    rgba(164, 204, 255, 0.36) 78%,
+    rgba(242, 132, 102, 0.38) 100%
+  );
+  border-top: 1px solid rgba(255, 255, 255, 0.24);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+  text-align: center;
+  overflow: hidden;
+}
+
+.holoBand span {
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #ffffff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  white-space: nowrap;
+}
+
+.passDetails {
+  position: relative;
+  z-index: 2;
+  padding: 0 20px;
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 8px 14px;
+}
+
+.passCell {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.passCellLabel {
+  font-size: 0.6rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(248, 244, 238, 0.68);
+}
+
+.passCellValue {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+.passCellEco {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #8ef0c7;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Piedestal luminos 3D cu inele orbitale */
+.pedestal {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: min(360px, 92%);
+  height: 82px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.pedestalShadow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 78%;
+  height: 36px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, var(--accent) 34%, transparent) 0%,
+    transparent 74%
+  );
+  filter: blur(10px);
+}
+
+.stageApproved .pedestalShadow {
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, var(--sage) 40%, transparent) 0%,
+    transparent 74%
+  );
+}
+
+.orbitOuter,
+.orbitInner {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border-radius: 50%;
+  transform-origin: center;
+}
+
+.orbitOuter {
+  width: 310px;
+  height: 310px;
+  margin-left: -155px;
+  margin-top: -155px;
+  border: 1.5px dashed color-mix(in srgb, var(--accent) 44%, transparent);
+  animation: orbitSpin 14s linear infinite;
+}
+
+.stageApproved .orbitOuter {
+  border-color: color-mix(in srgb, var(--sage) 48%, transparent);
+}
+
+.orbitInner {
+  width: 230px;
+  height: 230px;
+  margin-left: -115px;
+  margin-top: -115px;
+  border: 1.5px solid color-mix(in srgb, var(--amber) 40%, transparent);
+  border-left-color: transparent;
+  border-right-color: transparent;
+  animation: orbitSpinReverse 9s linear infinite;
+}
+
+/* Explozie radială de particule la aprobare */
+.particleBurst {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.particle {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: radialBurst 1.15s var(--ease-out-expo) calc(0.28s + var(--delay, 0ms)) both;
+}
+
+.particle_terracotta {
+  background: var(--accent);
+  width: 8px;
+  height: 12px;
+}
+
+.particle_sage {
+  background: var(--sage);
+  border-radius: 50%;
+  width: 9px;
+  height: 9px;
+}
+
+.particle_amber {
+  background: var(--amber);
+  border-radius: 2px;
+  width: 8px;
+  height: 8px;
+}
+
+/* Status & Souvenir Footer */
+.statusFooter,
+.souvenirFooter {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.statusPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.scanDot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
+  animation: dotPulse 0.9s ease-in-out infinite alternate;
+}
+
+.statusHint,
+.souvenirHint {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.flipBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 15px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition:
+    border-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.22s var(--ease-spring),
+    box-shadow 0.22s ease;
+}
+
+.flipBtn:hover {
+  border-color: var(--accent);
+  color: var(--accent-dark);
+  transform: translateY(-1px) scale(1.02);
+  box-shadow: var(--shadow-hover);
+}
+
+.flipBtn:active {
+  transform: scale(0.96);
+}
+
+/* Keyframes 100% GPU-composited */
+@keyframes laserScanVertical {
+  0% {
+    transform: translateY(-78px);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  86% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(236px);
+    opacity: 0;
+  }
+}
+
+@keyframes chipRipple {
+  0% {
+    transform: scale(0.65);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+@keyframes orbitSpin {
+  from {
+    transform: rotateX(75deg) rotateZ(0deg);
+  }
+  to {
+    transform: rotateX(75deg) rotateZ(360deg);
+  }
+}
+
+@keyframes orbitSpinReverse {
+  from {
+    transform: rotateX(75deg) rotateZ(360deg);
+  }
+  to {
+    transform: rotateX(75deg) rotateZ(0deg);
+  }
+}
+
+@keyframes drawStroke {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes radialBurst {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(var(--angle)) translateY(0) scale(0.35);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(var(--angle)) translateY(calc(-1 * var(--dist, 120px))) rotate(165deg) scale(1.05);
+  }
+}
+
+@keyframes dotPulse {
+  from {
+    transform: scale(0.82);
+    opacity: 0.6;
+  }
+  to {
+    transform: scale(1.22);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tiltLayer {
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .holoSheen {
+    opacity: 0.18 !important;
+  }
+
+  .orbitOuter,
+  .orbitInner {
+    animation: none !important;
+    transform: rotateX(75deg) !important;
+  }
+
+  .passCheckCircle,
+  .passCheckPath {
+    stroke-dashoffset: 0 !important;
+    animation: none !important;
+  }
+
+  .scanDot {
+    animation: none !important;
+  }
+}
+
+@media (max-width: 440px) {
+  .stage {
+    padding: 20px 12px 18px;
+  }
+
+  .cardScene {
+    height: 214px;
+  }
+
+  .maskedNumber {
+    font-size: 1rem;
+  }
+
+  .holoBand {
+    padding: 5px 10px;
+  }
+
+  .holoBand span {
+    font-size: 0.52rem;
+    letter-spacing: 0.08em;
+  }
+
+  .passDetails {
+    padding: 0 14px;
+    gap: 6px 10px;
+  }
+
+  .passHeader {
+    padding: 0 14px;
+  }
+}

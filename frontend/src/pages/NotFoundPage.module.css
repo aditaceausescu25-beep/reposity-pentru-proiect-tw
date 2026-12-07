@@ -1,28 +1,66 @@
 .box {
-  max-width: 520px;
-  margin: 36px auto;
+  position: relative;
+  overflow: hidden;
+  max-width: 540px;
+  margin: 24px auto;
   text-align: center;
-  padding: 40px 28px;
+  padding: 36px 28px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(16px);
+  box-shadow: var(--shadow-glass);
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 10px;
 }
 
-.code {
-  font-size: 3.4rem;
-  font-weight: 900;
-  line-height: 1;
-  letter-spacing: -0.04em;
-  color: var(--accent);
+.illustration {
+  width: min(260px, 78%);
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  box-shadow: 0 0 0 4px var(--surface-alt), var(--shadow);
+  margin-bottom: 6px;
+  transition: filter 0.35s ease;
 }
 
-.box h2 {
-  margin: 4px 0 0;
-  font-size: 1.45rem;
+:global(:root[data-theme="dark"]) .illustration {
+  filter: brightness(0.84) contrast(1.06) saturate(0.95);
+}
+
+.code {
+  font-family: var(--font-display);
+  font-size: 3.45rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  background: linear-gradient(135deg, var(--accent), var(--amber), var(--sage));
+  background-size: 200% 200%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: gradientShift 5s ease infinite;
+}
+
+.box h1 {
+  margin: 2px 0 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
 }
 
 .btnLink {
-  margin-top: 10px;
+  margin-top: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   text-decoration: none;
+}
+
+@keyframes gradientShift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
 }

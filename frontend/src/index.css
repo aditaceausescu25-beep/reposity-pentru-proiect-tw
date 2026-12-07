@@ -3,54 +3,139 @@
 }
 
 :root {
-  --bg: #f6f3ee;
+  color-scheme: light;
+  /* Atelier Neutral — Alabaster, Espresso & Bronz Mat */
+  --bg: #f6f5f2;
   --card: #ffffff;
-  --surface-alt: #f2ede6;
-  --nav-bg: #1c1917;
-  --text: #1c1917;
-  --muted: #6b635b;
-  --accent: #d95d39;
-  --accent-dark: #b84727;
-  --accent-soft: #fdf0eb;
-  --sage: #2e7d5b;
-  --sage-soft: #e8f5ef;
-  --amber: #c97a16;
-  --border: #e6dfd5;
-  --danger: #c83232;
-  --error-bg: #fef2f2;
-  --error-border: #fecaca;
-  --shadow: 0 2px 10px rgba(28, 25, 23, 0.05);
-  --shadow-hover: 0 14px 30px rgba(28, 25, 23, 0.11);
-  --radius: 16px;
+  --surface-alt: #efede8;
+  --nav-bg: #181615;
+  --text: #181615;
+  --muted: #5c564f;
+  --accent: #8c6228;
+  --accent-dark: #6b491c;
+  --accent-solid: #1c1917;
+  --accent-solid-hover: #332e2a;
+  --accent-soft: #f2ece1;
+  --sage: #2f523c;
+  --sage-solid: #365943;
+  --sage-soft: #ebf1ed;
+  --amber: #7d5928;
+  --amber-solid: #7d5928;
+  --amber-solid-ink: #ffffff;
+  --border: #e3dfd7;
+  --danger: #9f2d2d;
+  --danger-solid: #9f2d2d;
+  --error-bg: #fbf2f2;
+  --error-border: #ebd2d2;
+  --pill-active-bg: #181615;
+  --pill-active-border: #181615;
+  --pill-active-text: #ffffff;
+  --online: #3f7d58;
+  --toast-ok: #a7d7b8;
+  --dock-accent: #d6be96;
+  --reserved-ink: #e2c999;
+  --glass-bg: rgba(255, 255, 255, 0.9);
+  --glass-border: rgba(24, 22, 21, 0.09);
+  --inner-highlight: rgba(255, 255, 255, 0.85);
+  --surface-elevated: #ffffff;
+  --grid-dot: rgba(24, 22, 21, 0.035);
+  --shadow: 0 1px 2px rgba(24, 22, 21, 0.04), 0 6px 20px rgba(24, 22, 21, 0.04);
+  --shadow-hover: 0 4px 12px rgba(24, 22, 21, 0.06), 0 18px 40px rgba(24, 22, 21, 0.09);
+  --shadow-glass: inset 0 1px 0 var(--inner-highlight), 0 2px 8px rgba(24, 22, 21, 0.03), 0 12px 30px rgba(24, 22, 21, 0.05);
+  --font-display: "Space Grotesk", "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --radius: 12px;
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 180ms;
+  --dur-med: 380ms;
+  --dur-slow: 640ms;
 }
 
 :root[data-theme="dark"] {
-  --bg: #131110;
-  --card: #1d1a18;
-  --surface-alt: #26221f;
-  --nav-bg: #0d0c0b;
-  --text: #f5f0e8;
-  --muted: #a69d93;
-  --accent: #ef7452;
-  --accent-dark: #d95d39;
-  --accent-soft: #2e1d18;
-  --sage: #4eb889;
-  --sage-soft: #162b22;
-  --amber: #e6a040;
-  --border: #2f2a26;
-  --danger: #f06565;
-  --error-bg: #2b1515;
-  --error-border: #5c2626;
-  --shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
-  --shadow-hover: 0 16px 32px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+  /* Atelier Noir — Obsidian, Cărbune & Aur Șampanie Mat */
+  --bg: #0f0e0d;
+  --card: #171513;
+  --surface-alt: #211e1b;
+  --nav-bg: #0b0a09;
+  --text: #f4f1ec;
+  --muted: #a39b91;
+  --accent: #d4ae6a;
+  --accent-dark: #e2c286;
+  --accent-solid: #8f6524;
+  --accent-solid-hover: #7a551c;
+  --accent-soft: #262017;
+  --sage: #7eb28f;
+  --sage-solid: #325c44;
+  --sage-soft: #17241c;
+  --amber: #c7b299;
+  --amber-solid: #6b5946;
+  --amber-solid-ink: #ffffff;
+  --border: #2c2824;
+  --danger: #e27878;
+  --danger-solid: #a33333;
+  --error-bg: #261616;
+  --error-border: #4d2626;
+  --pill-active-bg: #f4f1ec;
+  --pill-active-border: #f4f1ec;
+  --pill-active-text: #141210;
+  --online: #68b885;
+  --toast-ok: #a7d7b8;
+  --dock-accent: #d4ae6a;
+  --reserved-ink: #e2c999;
+  --glass-bg: rgba(23, 21, 19, 0.9);
+  --glass-border: rgba(244, 241, 236, 0.09);
+  --inner-highlight: rgba(255, 255, 255, 0.05);
+  --surface-elevated: #1d1a18;
+  --grid-dot: rgba(244, 241, 236, 0.04);
+  --shadow: 0 2px 6px rgba(0, 0, 0, 0.28), 0 10px 26px rgba(0, 0, 0, 0.34);
+  --shadow-hover: 0 6px 14px rgba(0, 0, 0, 0.38), 0 22px 44px rgba(0, 0, 0, 0.52);
+  --shadow-glass: inset 0 1px 0 var(--inner-highlight), 0 4px 12px rgba(0, 0, 0, 0.32), 0 16px 38px rgba(0, 0, 0, 0.46);
+}
+
+html {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+}
+
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--muted) 35%, transparent);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--accent) 55%, transparent);
+  background-clip: padding-box;
 }
 
 body {
   margin: 0;
-  font-family: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  background: var(--bg);
+  font-family: var(--font-sans);
+  background-color: var(--bg);
   color: var(--text);
   line-height: 1.5;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color 0.35s ease, color 0.3s ease;
 }
 
 a {
@@ -68,12 +153,18 @@ a {
   border-radius: var(--radius);
   padding: 22px;
   box-shadow: var(--shadow);
+  transition:
+    background-color 0.3s ease,
+    border-color 0.25s ease,
+    box-shadow 0.3s var(--ease-smooth),
+    transform 0.3s var(--ease-smooth);
 }
 
 .panel h2 {
   margin-top: 0;
+  font-family: var(--font-display);
   font-size: 1.25rem;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
 }
 
 .info {
@@ -85,6 +176,7 @@ a {
   font-style: italic;
   text-align: center;
   padding: 36px 16px;
+  animation: globalFadeUp 0.45s var(--ease-out-expo) both;
 }
 
 .error {
@@ -94,29 +186,68 @@ a {
   border-radius: 10px;
   padding: 10px 14px;
   font-size: 0.9rem;
+  animation: globalShake 0.42s var(--ease-smooth) both;
 }
 
 .btn {
+  position: relative;
+  overflow: hidden;
   padding: 11px 20px;
   border: none;
-  border-radius: 10px;
-  background: var(--accent);
+  border-radius: 9px;
+  background: var(--accent-solid);
   color: #ffffff;
   font: inherit;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.18s ease, transform 0.15s ease;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--accent-solid) 22%, transparent);
+  transition:
+    background-color 0.2s ease,
+    transform 0.22s var(--ease-spring),
+    box-shadow 0.24s ease;
+}
+
+.btn::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 65%;
+  height: 100%;
+  background: linear-gradient(
+    115deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.2) 50%,
+    transparent 100%
+  );
+  transform: translateX(-160%) skewX(-18deg);
+  pointer-events: none;
+  transition: transform 0.55s var(--ease-out-expo);
 }
 
 .btn:hover {
-  background: var(--accent-dark);
+  background: var(--accent-solid-hover);
   transform: translateY(-1px);
+  box-shadow: 0 10px 22px color-mix(in srgb, var(--accent-solid) 28%, transparent);
+}
+
+.btn:hover::after {
+  transform: translateX(260%) skewX(-18deg);
+}
+
+.btn:active {
+  transform: translateY(0) scale(0.97);
 }
 
 .btn:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: not-allowed;
   transform: none;
+  box-shadow: none;
+}
+
+.btn:disabled::after {
+  display: none;
 }
 
 .btn-danger {
@@ -128,35 +259,76 @@ a {
   font: inherit;
   font-size: 0.82rem;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition:
+    border-color 0.18s ease,
+    background-color 0.18s ease,
+    color 0.18s ease,
+    transform 0.2s var(--ease-spring);
 }
 
 .btn-danger:hover {
-  border-color: var(--danger);
-  background: var(--danger);
+  border-color: var(--danger-solid);
+  background: var(--danger-solid);
   color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.btn-danger:active {
+  transform: scale(0.96);
 }
 
 .badge {
   display: inline-block;
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: 5px;
   color: #ffffff;
-  background: var(--accent);
+  background: var(--accent-solid);
+  transition: transform 0.22s var(--ease-spring), box-shadow 0.22s ease;
 }
 
 .badge-donatie {
-  background: var(--sage);
+  background: var(--sage-solid);
 }
 
 .badge-schimb {
-  background: var(--amber);
+  background: var(--amber-solid);
+  color: var(--amber-solid-ink);
 }
 
 .badge-vanzare {
-  background: var(--accent);
+  background: var(--accent-solid);
+}
+
+@keyframes globalFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes globalShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-7px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(3px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

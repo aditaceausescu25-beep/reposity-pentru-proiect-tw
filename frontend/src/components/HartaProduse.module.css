@@ -8,11 +8,12 @@
 .mapCard {
   background:
     radial-gradient(circle at 18% 15%, var(--accent-soft), transparent 48%),
-    var(--card);
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  padding: 16px 18px;
-  box-shadow: var(--shadow);
+    var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(14px);
+  border-radius: 20px;
+  padding: 18px 20px;
+  box-shadow: var(--shadow-glass);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -27,6 +28,9 @@
 }
 
 .mapTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   font-size: 0.92rem;
   font-weight: 800;
   color: var(--text);
@@ -57,7 +61,9 @@
   height: 100%;
   display: block;
   overflow: visible;
-  filter: drop-shadow(0 8px 18px rgba(28, 25, 23, 0.08));
+  filter: drop-shadow(
+    0 14px 26px color-mix(in srgb, var(--accent) 12%, rgba(28, 25, 23, 0.1))
+  );
 }
 
 .countyGroup {
@@ -84,9 +90,10 @@
 }
 
 .countyActive {
-  fill: color-mix(in srgb, var(--accent) 26%, var(--card));
+  fill: color-mix(in srgb, var(--accent) 28%, var(--card));
   stroke: var(--accent);
-  stroke-width: 2.2;
+  stroke-width: 2.4;
+  animation: countyBreathe 2.8s ease-in-out infinite;
 }
 
 .countyCode {
@@ -101,8 +108,8 @@
 }
 
 .countyCodeActive {
-  fill: var(--accent-dark);
-  opacity: 0.35;
+  fill: var(--text);
+  opacity: 0.72;
 }
 
 .pin {
@@ -121,31 +128,52 @@
   font-weight: 800;
   cursor: pointer;
   box-shadow: 0 5px 14px rgba(0, 0, 0, 0.22);
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+  animation: pinDropIn 0.52s var(--ease-spring) var(--pin-delay, 0ms) backwards;
+  transition: transform 0.24s var(--ease-spring), box-shadow 0.22s ease;
   z-index: 4;
 }
 
 .pin:hover,
 .pinActive {
-  transform: translate(-50%, -60%) scale(1.12);
+  transform: translate(-50%, -62%) scale(1.14);
   z-index: 10;
-  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.32);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.34);
+}
+
+.pinActive::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 999px;
+  border: 2px solid var(--accent);
+  pointer-events: none;
+  animation: pinRadar 1.9s var(--ease-out-expo) infinite;
 }
 
 .pin_vanzare {
-  background: var(--accent);
+  background: var(--accent-solid);
 }
 
 .pin_schimb {
-  background: var(--amber);
+  background: var(--amber-solid);
+  color: var(--amber-solid-ink);
+}
+
+.pin_schimb .pinDot {
+  background: var(--amber-solid-ink);
 }
 
 .pin_donatie {
-  background: var(--sage);
+  background: var(--sage-solid);
 }
 
 .pinCluster {
-  background: var(--nav-bg);
+  background: var(--pill-active-bg);
+  color: var(--pill-active-text);
+}
+
+.pinCluster .pinDot {
+  background: var(--pill-active-text);
 }
 
 .pinDot {
@@ -184,22 +212,27 @@
 }
 
 .dotVanzare {
-  background: var(--accent);
+  background: var(--accent-solid);
 }
 
 .dotSchimb {
-  background: var(--amber);
+  background: var(--amber-solid);
 }
 
 .dotDonatie {
-  background: var(--sage);
+  background: var(--sage-solid);
 }
 
 .dotCluster {
-  background: var(--nav-bg);
+  background: var(--pill-active-bg);
+  border: 1px solid var(--border);
 }
 
 .previewCard {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(16px);
+  box-shadow: var(--shadow-glass);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -213,6 +246,9 @@
 }
 
 .previewLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-size: 0.76rem;
   font-weight: 800;
   text-transform: uppercase;
@@ -256,16 +292,36 @@
 }
 
 .switchChipActive {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--accent-solid);
+  border-color: var(--accent-solid);
   color: #ffffff;
+}
+
+.previewBody {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.previewImgWrap {
+  width: 100%;
+  height: 175px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface-alt);
 }
 
 .previewImg {
   width: 100%;
-  height: 175px;
+  height: 100%;
   object-fit: cover;
-  border-radius: 12px;
+  display: block;
+  animation: previewImgZoom 0.55s var(--ease-out-expo) both;
+  transition: transform 0.45s var(--ease-out-expo);
+}
+
+.previewCard:hover .previewImg {
+  transform: scale(1.06);
 }
 
 .previewBadges {
@@ -276,6 +332,9 @@
 }
 
 .ecoPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 0.74rem;
   font-weight: 700;
   padding: 3px 9px;
@@ -293,10 +352,14 @@
   font-size: 1.3rem;
   font-weight: 800;
   color: var(--accent);
+  font-variant-numeric: tabular-nums;
 }
 
 .previewMeta {
   margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-size: 0.85rem;
   color: var(--muted);
 }
@@ -316,11 +379,17 @@
 
 .detailBtn {
   flex: 1;
-  text-align: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   text-decoration: none;
 }
 
 .cartBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   border: 1px solid var(--border);
   background: var(--surface-alt);
   color: var(--text);
@@ -329,15 +398,73 @@
   font: inherit;
   font-weight: 700;
   cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.22s var(--ease-spring);
 }
 
 .cartBtn:hover {
   border-color: var(--accent);
   color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.cartBtn:active {
+  transform: scale(0.95);
+}
+
+@keyframes pinDropIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -95%) scale(0.45);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes pinRadar {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.95);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.65);
+  }
+}
+
+@keyframes countyBreathe {
+  0%, 100% { fill: color-mix(in srgb, var(--accent) 24%, var(--card)); }
+  50% { fill: color-mix(in srgb, var(--accent) 38%, var(--card)); }
+}
+
+@keyframes previewImgZoom {
+  from { transform: scale(1.09); }
+  to { transform: scale(1); }
 }
 
 @media (max-width: 880px) {
   .wrap {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .mapCard {
+    padding: 12px;
+  }
+
+  .pin {
+    padding: 3px 6px;
+    font-size: 0.64rem;
+    gap: 3px;
+  }
+
+  .pinDot {
+    width: 5px;
+    height: 5px;
   }
 }

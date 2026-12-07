@@ -1,0 +1,984 @@
+.stageColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  --stage-accent: var(--accent);
+  --stage-solid: var(--accent-solid);
+  --stage-solid-ink: #ffffff;
+}
+
+.toneVanzare {
+  --stage-accent: var(--accent);
+  --stage-solid: var(--accent-solid);
+  --stage-solid-ink: #ffffff;
+}
+
+.toneSchimb {
+  --stage-accent: var(--amber);
+  --stage-solid: var(--amber-solid);
+  --stage-solid-ink: var(--amber-solid-ink);
+}
+
+.toneDonatie {
+  --stage-accent: var(--sage);
+  --stage-solid: var(--sage-solid);
+  --stage-solid-ink: #ffffff;
+}
+
+/* Header comutator Model 3D | Fotografii */
+.modeHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.modeSwitch {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  box-shadow: inset 0 1px 0 var(--inner-highlight);
+}
+
+.modeTab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 14px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.modeTab:hover {
+  color: var(--text);
+}
+
+.modeTabActive {
+  color: var(--pill-active-text);
+}
+
+.modeTabActive:hover {
+  color: var(--pill-active-text);
+}
+
+.modeTabPill {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--pill-active-bg);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+  z-index: 0;
+}
+
+.modeTabLabel {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.modelEyebrow {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Viewport studio fotografic 3D & Foto (neutru, cald, fără glow neon) */
+.studioViewport {
+  position: relative;
+  width: 100%;
+  height: 432px;
+  border-radius: 24px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background:
+    radial-gradient(
+      72% 58% at 50% 34%,
+      color-mix(in srgb, var(--card) 82%, transparent),
+      transparent 74%
+    ),
+    radial-gradient(
+      92% 42% at 50% 96%,
+      color-mix(in srgb, var(--text) 7%, transparent),
+      transparent 72%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--surface-alt) 58%, var(--card)) 0%,
+      color-mix(in srgb, var(--bg) 90%, var(--surface-alt)) 100%
+    );
+  box-shadow:
+    inset 0 1px 0 var(--inner-highlight),
+    var(--shadow);
+  --mx: 50%;
+  --my: 50%;
+}
+
+.studioAura {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background: radial-gradient(
+    420px circle at var(--mx) var(--my),
+    color-mix(in srgb, var(--accent) 7%, transparent),
+    transparent 70%
+  );
+  opacity: 0.7;
+  transition: opacity 0.25s ease;
+}
+
+/* Scenă Three.js 3D */
+.scene3DWrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+}
+
+.canvasHitArea {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  outline: none;
+}
+
+.canvasHitArea:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.canvasDragging {
+  cursor: grabbing;
+}
+
+.canvasPlacing {
+  cursor: crosshair;
+}
+
+.canvasMount {
+  width: 100%;
+  height: 100%;
+}
+
+.webglCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Pin-uri 3D de inspecție proiectate pe ecran (60fps via translate3d) */
+.pinsOverlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  overflow: hidden;
+}
+
+.inspectPin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  transform: translate3d(-9999px, -9999px, 0);
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  background: rgba(24, 22, 21, 0.88);
+  color: #f6f5f2;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow:
+    0 4px 14px rgba(0, 0, 0, 0.28),
+    0 0 0 3px rgba(182, 146, 92, 0.24);
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    opacity 0.18s ease;
+  will-change: transform;
+}
+
+.inspectPin:hover {
+  background: var(--pill-active-bg);
+  border-color: var(--pill-active-border);
+  color: var(--pill-active-text);
+  box-shadow:
+    0 6px 18px rgba(0, 0, 0, 0.34),
+    0 0 0 5px color-mix(in srgb, var(--accent) 32%, transparent);
+}
+
+.inspectPinCustom {
+  border-color: var(--dock-accent);
+}
+
+.inspectPinSelected {
+  background: var(--pill-active-bg);
+  border-color: var(--pill-active-border);
+  color: var(--pill-active-text);
+  box-shadow:
+    0 8px 20px rgba(0, 0, 0, 0.36),
+    0 0 0 5px color-mix(in srgb, var(--accent) 36%, transparent);
+}
+
+/* Card compact pentru nota pin-ului selectat */
+.inspectCard {
+  position: absolute;
+  left: 14px;
+  bottom: 58px;
+  z-index: 5;
+  width: min(310px, calc(100% - 28px));
+  padding: 11px 13px;
+  border-radius: 14px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(14px);
+  box-shadow: var(--shadow-glass);
+  color: var(--text);
+}
+
+.inspectCardHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.inspectCardIndex {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--pill-active-bg);
+  color: var(--pill-active-text);
+  font-size: 0.7rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.inspectCardTitle {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text);
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.inspectCardActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.inspectIconBtn {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.inspectIconBtn:hover {
+  background: var(--surface-alt);
+  color: var(--text);
+}
+
+.inspectCardNote {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+/* Mod Fotografii */
+.photoStageWrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+}
+
+.photoFrame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--surface-alt);
+  cursor: zoom-in;
+}
+
+.heroImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.55s var(--ease-out-expo);
+}
+
+.photoFrame:hover .heroImage {
+  transform: scale(1.045);
+}
+
+.heroImageDone {
+  filter: grayscale(72%);
+  opacity: 0.76;
+}
+
+.noImage {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.photoVignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(20, 17, 15, 0.34) 0%,
+    transparent 28%,
+    transparent 64%,
+    rgba(20, 17, 15, 0.48) 100%
+  );
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+/* Suprapuneri HUD peste scenă */
+.overlayTop,
+.overlayBottom {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.overlayTop {
+  top: 14px;
+}
+
+.overlayBottom {
+  bottom: 14px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+.topLeftGroup,
+.bottomLeftGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.heroBadge {
+  padding: 6px 13px;
+  font-size: 0.74rem;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.24);
+}
+
+.livePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(24, 22, 21, 0.84);
+  color: #ffffff;
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 0.76rem;
+  font-weight: 700;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.22);
+}
+
+.livePillOff {
+  opacity: 0.9;
+}
+
+.pulseDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--online);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--online) 70%, transparent);
+  animation: pulseDotRing 2s infinite;
+}
+
+.livePillOff .pulseDot {
+  background: var(--muted);
+  animation: none;
+}
+
+/* Controale cameră 3D (+ / − / Reset) */
+.cameraControls {
+  pointer-events: auto;
+  display: inline-flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-glass);
+}
+
+.camBtn {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease,
+    transform 0.2s var(--ease-spring);
+}
+
+.camBtn:hover {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+}
+
+.camBtn:active {
+  transform: scale(0.92);
+}
+
+/* Chips jos */
+.glassChip,
+.scaleReadoutChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: rgba(24, 22, 21, 0.84);
+  color: #ffffff;
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 0.76rem;
+  font-weight: 600;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.22);
+}
+
+.scaleReadoutChip {
+  font-variant-numeric: tabular-nums;
+  border-color: color-mix(in srgb, var(--dock-accent) 42%, rgba(255, 255, 255, 0.14));
+}
+
+.scaleReadoutChip strong {
+  color: var(--dock-accent);
+  font-weight: 700;
+}
+
+.scaleReadoutSep {
+  opacity: 0.55;
+}
+
+.ecoFloatBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: rgba(24, 22, 21, 0.86);
+  color: var(--toast-ok);
+  backdrop-filter: blur(10px);
+  border: 1px solid color-mix(in srgb, var(--toast-ok) 32%, transparent);
+  font-size: 0.76rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.22);
+}
+
+.actionOverlayBtn {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(24, 22, 21, 0.86);
+  color: #ffffff;
+  backdrop-filter: blur(10px);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.24);
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.22s var(--ease-spring);
+}
+
+.actionOverlayBtn:hover {
+  background: var(--stage-solid);
+  border-color: var(--stage-solid);
+  color: var(--stage-solid-ink);
+  transform: translateY(-1px) scale(1.03);
+}
+
+.actionOverlayBtn:active {
+  transform: scale(0.95);
+}
+
+/* Bara de control sub scena 3D */
+.stageControlBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.controlLeftGroup,
+.controlRightGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.controlBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.79rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.2s var(--ease-spring);
+}
+
+.controlBtn:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.controlBtn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.controlBtn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.controlBtnActive {
+  border-color: color-mix(in srgb, var(--accent) 52%, var(--border));
+  background: color-mix(in srgb, var(--accent) 12%, var(--card));
+  color: var(--accent);
+}
+
+.pinCountPill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  color: var(--muted);
+  font-size: 0.69rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.controlBtnActive .pinCountPill {
+  background: var(--pill-active-bg);
+  color: var(--pill-active-text);
+}
+
+.spinBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--stage-solid);
+  background: var(--stage-solid);
+  color: var(--stage-solid-ink);
+  font: inherit;
+  font-size: 0.79rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--stage-solid) 24%, transparent);
+  transition:
+    opacity 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.spinBtn:hover:not(:disabled) {
+  box-shadow: 0 10px 22px color-mix(in srgb, var(--stage-solid) 34%, transparent);
+}
+
+.spinBtnRunning,
+.spinBtn:disabled {
+  opacity: 0.85;
+  cursor: default;
+}
+
+.spinIconActive {
+  animation: iconSpin 0.9s linear infinite;
+}
+
+/* Sub-bară contextuală (Scară 1:1 / Inspecție) */
+.toolSubBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+}
+
+.toolSubLabel {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.refPillGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.refPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.refPill:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.refPillActive {
+  background: var(--pill-active-bg);
+  border-color: var(--pill-active-border);
+  color: var(--pill-active-text);
+}
+
+.refPillActive:hover {
+  color: var(--pill-active-text);
+}
+
+.inspectSubRow {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.draftPinForm {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.draftPinInput {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8rem;
+}
+
+.draftPinInput:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.draftSaveBtn {
+  padding: 7px 13px;
+  border-radius: 10px;
+  border: 1px solid var(--pill-active-border);
+  background: var(--pill-active-bg);
+  color: var(--pill-active-text);
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.draftSaveBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.draftCancelBtn {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.draftCancelBtn:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+/* Miniaturi galerie în modul Fotografii */
+.thumbStrip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.thumbBtn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+  transition:
+    border-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.22s var(--ease-spring);
+}
+
+.thumbBtn:hover {
+  border-color: var(--accent);
+  color: var(--text);
+  transform: translateY(-2px);
+}
+
+.thumbActive {
+  border-color: transparent;
+  color: var(--text);
+}
+
+.thumbActiveRing {
+  position: absolute;
+  inset: -1px;
+  border-radius: 14px;
+  border: 2px solid var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.thumbMedia {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 9px;
+  overflow: hidden;
+  background: var(--surface-alt);
+}
+
+.thumbMedia img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.thumbLabel {
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 0 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@keyframes pulseDotRing {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--online) 70%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 8px transparent;
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+@keyframes iconSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulseDot,
+  .spinIconActive {
+    animation: none !important;
+  }
+
+  .photoFrame:hover .heroImage {
+    transform: none;
+  }
+}
+
+@media (max-width: 920px) {
+  .studioViewport {
+    height: 368px;
+  }
+}
+
+@media (max-width: 560px) {
+  .studioViewport {
+    height: 320px;
+    border-radius: 20px;
+  }
+
+  .overlayTop,
+  .overlayBottom {
+    left: 10px;
+    right: 10px;
+  }
+
+  .overlayTop {
+    top: 10px;
+  }
+
+  .overlayBottom {
+    bottom: 10px;
+  }
+
+  .modelEyebrow {
+    display: none;
+  }
+
+  .glassChip,
+  .scaleReadoutChip {
+    max-width: 100%;
+    font-size: 0.72rem;
+    padding: 6px 10px;
+  }
+
+  .inspectCard {
+    left: 10px;
+    bottom: 54px;
+    width: calc(100% - 20px);
+    padding: 10px 11px;
+  }
+
+  .controlBtn,
+  .spinBtn {
+    padding: 6px 10px;
+    font-size: 0.75rem;
+  }
+
+  .draftPinForm {
+    flex-wrap: wrap;
+  }
+
+  .draftPinInput {
+    width: 100%;
+    flex-basis: 100%;
+  }
+}

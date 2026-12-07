@@ -1,26 +1,91 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 22px;
 }
 
 .topBar {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
-  gap: 12px;
+  align-items: flex-start;
+  gap: 14px;
   flex-wrap: wrap;
 }
 
 .topBar h1 {
-  margin: 0;
-  font-size: 1.55rem;
-  letter-spacing: -0.02em;
+  margin: 0 0 12px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.5rem, 2.5vw, 1.85rem);
+  letter-spacing: -0.025em;
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+  cursor: default;
+  transition:
+    background-color 0.22s ease,
+    border-color 0.22s ease,
+    color 0.22s ease,
+    transform 0.2s var(--ease-spring);
+}
+
+button.step:not(:disabled) {
+  cursor: pointer;
+}
+
+button.step:not(:disabled):hover {
+  transform: translateY(-1px);
+  border-color: var(--accent);
+}
+
+.stepActive {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-dark);
+}
+
+.stepDone {
+  background: var(--sage-soft);
+  border-color: color-mix(in srgb, var(--sage) 45%, transparent);
+  color: var(--sage);
+}
+
+.stepLine {
+  width: 22px;
+  height: 2px;
+  background: var(--border);
+  border-radius: 999px;
+  transition: background-color 0.25s ease;
+}
+
+.stepLineFilled {
+  background: var(--sage);
 }
 
 .backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-weight: 600;
-  color: var(--accent);
+  color: var(--accent-dark);
   text-decoration: none;
 }
 
@@ -28,93 +93,166 @@
   text-decoration: underline;
 }
 
+/* Grid pașii 1-2 */
 .grid {
   display: grid;
-  grid-template-columns: 1.6fr 1fr;
+  grid-template-columns: minmax(0, 1.65fr) minmax(260px, 0.9fr);
   gap: 24px;
   align-items: start;
 }
 
-.form {
+/* Layout dedicat pasului 3 (Card 3D în centrul scenei) */
+.stageLayout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.stepPanel {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.cardStagePanel {
+  width: min(740px, 100%);
+  padding: 26px 24px 30px;
+  overflow: hidden;
+}
+
+.stepContent {
   display: flex;
   flex-direction: column;
   gap: 20px;
 }
 
-.fieldset {
-  border: none;
-  margin: 0;
-  padding: 0;
+.step3TopBar {
   display: flex;
-  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
   gap: 12px;
+  flex-wrap: wrap;
 }
 
-.fieldset legend {
-  font-size: 1.05rem;
-  font-weight: 800;
-  margin-bottom: 6px;
-}
-
-.fieldset label {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  font-size: 0.86rem;
-  font-weight: 600;
-  color: var(--muted);
-}
-
-.fieldset input {
-  padding: 11px 13px;
+.deliveryTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--surface-alt);
   border: 1px solid var(--border);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.navActions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.navActionsEnd {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.nextBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 22px;
+}
+
+.secondaryBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 16px;
   border-radius: 10px;
-  font: inherit;
-  font-size: 0.95rem;
+  border: 1px solid var(--border);
   background: var(--surface-alt);
   color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s var(--ease-spring);
 }
 
-.fieldset input:focus {
+.secondaryBtn:hover {
   border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+  transform: translateY(-1px);
 }
 
-.twoCols {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
+.secondaryBtn:active {
+  transform: scale(0.96);
 }
 
-.paymentNote {
-  margin: 0;
-  font-size: 0.86rem;
-  color: var(--muted);
-}
-
-.freeBox {
-  background: var(--sage-soft);
-  border: 1px solid var(--sage);
-  border-radius: 12px;
-  padding: 14px 16px;
-  color: var(--text);
-}
-
-.freeBox strong {
-  color: var(--sage);
-  display: block;
-  margin-bottom: 4px;
-}
-
-.freeBox p {
-  margin: 0;
-  font-size: 0.88rem;
-  color: var(--muted);
-}
-
+/* Sumar coș */
 .summary {
+  position: sticky;
+  top: 96px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(16px);
+  box-shadow: var(--shadow-glass);
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+.compactSummary {
+  width: min(740px, 100%);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(16px);
+  box-shadow: var(--shadow-glass);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.summaryHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.summaryHead h2 {
+  margin: 0;
+  font-size: 1.12rem;
+}
+
+.summaryCount {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .summaryList {
@@ -130,54 +268,129 @@
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  font-size: 0.92rem;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.summaryItemName {
+  color: var(--text);
+  min-width: 0;
 }
 
 .totalRow {
   display: flex;
   justify-content: space-between;
-  padding-top: 14px;
+  padding-top: 12px;
   border-top: 1px solid var(--border);
-  font-size: 1.12rem;
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
 }
 
-.confirmBox {
-  max-width: 580px;
-  margin: 24px auto;
-  text-align: center;
-  padding: 36px 28px;
-}
-
-.confirmIcon {
-  width: 54px;
-  height: 54px;
-  border-radius: 50%;
-  background: var(--sage-soft);
-  color: var(--sage);
-  font-size: 1.6rem;
-  font-weight: 800;
+.ecoNote {
+  margin: 0;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  margin-bottom: 12px;
-}
-
-.confirmMeta {
+  gap: 7px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: var(--sage-soft);
+  color: var(--sage);
+  font-size: 0.84rem;
   font-weight: 700;
-  margin: 12px 0 20px;
 }
 
-.homeBtn {
-  display: inline-block;
+/* Footer succes integrat sub cardul oprit */
+.successFooter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  text-align: center;
+}
+
+.deliverySummary {
+  margin: 0;
+  max-width: 540px;
+  font-size: 0.94rem;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.deliverySummary strong {
+  color: var(--text);
+}
+
+.confirmActions {
+  display: flex;
+  gap: 14px;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.ctaLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   text-decoration: none;
 }
 
-@media (max-width: 820px) {
+/* Coș gol */
+.emptyBox {
+  max-width: 600px;
+  margin: 20px auto;
+  text-align: center;
+  padding: 28px 24px 34px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.emptyIllustration {
+  width: min(240px, 74%);
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  box-shadow: 0 0 0 4px var(--surface-alt), var(--shadow);
+  margin-bottom: 10px;
+  transition: filter 0.35s ease;
+}
+
+:global(:root[data-theme="dark"]) .emptyIllustration {
+  filter: brightness(0.84) contrast(1.06) saturate(0.95);
+}
+
+@media (max-width: 900px) {
   .grid {
     grid-template-columns: 1fr;
   }
 
-  .twoCols {
-    grid-template-columns: 1fr;
+  .summary {
+    position: static;
+  }
+}
+
+@media (max-width: 480px) {
+  .cardStagePanel {
+    padding: 18px 14px 24px;
+  }
+
+  .navActions,
+  .navActionsEnd {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .nextBtn,
+  .secondaryBtn {
+    width: 100%;
+  }
+
+  .stepLine {
+    display: none;
   }
 }

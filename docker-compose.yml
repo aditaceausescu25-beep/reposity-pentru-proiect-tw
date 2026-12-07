@@ -1,0 +1,30 @@
+# Baza de date pentru dezvoltare (MariaDB 11.4).
+# Pornire:  docker compose up -d
+# Oprire:   docker compose down
+# Resetare: docker compose down -v (șterge datele și rulează din nou schema.sql)
+services:
+  db:
+    image: mariadb:11.4
+    container_name: targlocal-db
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?seteaza DB_ROOT_PASSWORD in .env}
+      MARIADB_DATABASE: ${DB_NAME:-targlocal}
+      MARIADB_USER: ${DB_USER:-targlocal}
+      MARIADB_PASSWORD: ${DB_PASSWORD:?seteaza DB_PASSWORD in .env}
+    ports:
+      - "${DB_PORT:-3306}:3306"
+    volumes:
+      # datele rămân aici între reporniri
+      - db_data:/var/lib/mysql
+      # rulează o singură dată, la prima pornire, cât timp volumul e gol
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+volumes:
+  db_data:

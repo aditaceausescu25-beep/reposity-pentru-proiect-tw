@@ -1,0 +1,1206 @@
+.receiptWrap {
+  --paper-bg: #fcf9f2;
+  --paper-bg-bottom: #f3ecdf;
+  --kraft-bg: #f3eadb;
+  --kraft-bg-bottom: #e8dcc6;
+  --paper-ink: #1c1917;
+  --paper-muted: #58514a;
+  --paper-dash: rgba(28, 25, 23, 0.24);
+  --paper-bronze: #8c6228;
+  --paper-eco-bg: #e7f0ea;
+  --paper-eco-border: rgba(47, 82, 60, 0.28);
+  --paper-eco-ink: #234330;
+  --paper-shadow:
+    0 16px 30px -12px rgba(24, 20, 17, 0.22),
+    0 5px 12px -4px rgba(24, 20, 17, 0.11);
+  --printer-body: linear-gradient(180deg, #272320 0%, #1a1715 58%, #131110 100%);
+  --printer-border: rgba(181, 145, 90, 0.28);
+  --printer-trim: rgba(181, 145, 90, 0.42);
+
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+:global([data-theme="dark"]) .receiptWrap {
+  /* Hârtie termică & kraft caldă cu contrast >11:1 pe fundal noir */
+  --paper-bg: #f2eadc;
+  --paper-bg-bottom: #e6dac6;
+  --kraft-bg: #eae0ce;
+  --kraft-bg-bottom: #dfd2bc;
+  --paper-ink: #1a1715;
+  --paper-muted: #4c453e;
+  --paper-dash: rgba(26, 23, 21, 0.26);
+  --paper-bronze: #7d551f;
+  --paper-eco-bg: #dde8e0;
+  --paper-eco-border: rgba(35, 67, 48, 0.32);
+  --paper-eco-ink: #1c3a29;
+  --paper-shadow:
+    0 20px 38px -12px rgba(0, 0, 0, 0.56),
+    0 6px 14px -4px rgba(0, 0, 0, 0.36);
+  --printer-body: linear-gradient(180deg, #24211e 0%, #171513 62%, #0e0d0c 100%);
+  --printer-border: rgba(212, 174, 106, 0.24);
+  --printer-trim: rgba(212, 174, 106, 0.36);
+}
+
+/* 1. Carcasa Boutique POS din aluminiu anodizat periat espresso cu fir bronz mat */
+.printerHead {
+  position: relative;
+  z-index: 3;
+  border-radius: 14px 14px 10px 10px;
+  padding: 12px 15px 11px;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.018) 0px,
+      rgba(255, 255, 255, 0.018) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.03) 0%,
+      rgba(255, 255, 255, 0.075) 28%,
+      rgba(0, 0, 0, 0.06) 62%,
+      rgba(255, 255, 255, 0.04) 100%
+    ),
+    var(--printer-body);
+  border: 1px solid var(--printer-border);
+  box-shadow:
+    inset 0 1px 0 var(--printer-trim),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.48),
+    0 10px 24px rgba(0, 0, 0, 0.2);
+}
+
+.printerTopBevel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.printerStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.statusLed {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #c7a974;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  animation: calmStatusPulse 3.2s ease-in-out infinite;
+}
+
+@keyframes calmStatusPulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.48;
+  }
+}
+
+.statusText {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #efe9df;
+}
+
+/* Comutator segmentat Bon | Verso · Eco în capul imprimantei */
+.flipSegmented {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+}
+
+.flipSegBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: #c2b8ac;
+  font: inherit;
+  font-size: 0.69rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.18s var(--ease-spring);
+}
+
+.flipSegBtn:hover {
+  color: #f6f2eb;
+}
+
+.flipSegActive {
+  background: #b5915a;
+  color: #161412;
+}
+
+.flipSegActive:hover {
+  color: #161412;
+}
+
+.printerSlot {
+  position: relative;
+  height: 11px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #060505 0%, #131110 100%);
+  box-shadow:
+    inset 0 3px 6px rgba(0, 0, 0, 0.94),
+    0 1px 0 rgba(181, 145, 90, 0.22);
+  overflow: hidden;
+}
+
+.printerBlade {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 0;
+  height: 3.5px;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(222, 226, 232, 0.5) 0px,
+      rgba(222, 226, 232, 0.5) 2px,
+      rgba(86, 82, 78, 0.32) 2px,
+      rgba(86, 82, 78, 0.32) 4px
+    ),
+    linear-gradient(180deg, #9c9892 0%, #4d4945 100%);
+  clip-path: polygon(
+    0% 0%, 100% 0%, 100% 60%,
+    98% 100%, 96% 52%, 94% 100%, 92% 52%, 90% 100%, 88% 52%, 86% 100%,
+    84% 52%, 82% 100%, 80% 52%, 78% 100%, 76% 52%, 74% 100%, 72% 52%,
+    70% 100%, 68% 52%, 66% 100%, 64% 52%, 62% 100%, 60% 52%, 58% 100%,
+    56% 52%, 54% 100%, 52% 52%, 50% 100%, 48% 52%, 46% 100%, 44% 52%,
+    42% 100%, 40% 52%, 38% 100%, 36% 52%, 34% 100%, 32% 52%, 30% 100%,
+    28% 52%, 26% 100%, 24% 52%, 22% 100%, 20% 52%, 18% 100%, 16% 52%,
+    14% 100%, 12% 52%, 10% 100%, 8% 52%, 6% 100%, 4% 52%, 2% 100%,
+    0% 60%
+  );
+  opacity: 0.72;
+}
+
+.printerSlotLip {
+  position: absolute;
+  inset: 0 10px;
+  top: 7px;
+  height: 1.5px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(212, 174, 106, 0.36) 50%,
+    transparent 100%
+  );
+}
+
+/* 2. Scena 3D a hârtiei termice cu 180° Flip Verso */
+.paperStage {
+  position: relative;
+  z-index: 2;
+  margin: -6px 12px 0;
+  perspective: 1200px;
+}
+
+.paperUnroll {
+  transform-origin: top center;
+  transform-style: preserve-3d;
+}
+
+.paperTiltCard {
+  --rx: 0deg;
+  --ry: 0deg;
+  --glare-x: 50%;
+  --glare-y: 25%;
+  --glare-opacity: 0;
+
+  position: relative;
+  transform-origin: top center;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 0.24s var(--ease-smooth);
+  will-change: transform;
+}
+
+.paperFeedPulse {
+  transform-origin: top center;
+  transform-style: preserve-3d;
+}
+
+.paperFeedActive {
+  animation: paperFeedNudge 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes paperFeedNudge {
+  0% {
+    transform: translateY(-7px) rotateX(-3deg);
+  }
+  100% {
+    transform: translateY(0) rotateX(0deg);
+  }
+}
+
+.flipStage {
+  display: grid;
+  transform-style: preserve-3d;
+  transform: rotateY(0deg) translateZ(0);
+  transition: transform 0.68s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.flipStageFlipped {
+  transform: rotateY(180deg) translateZ(16px);
+}
+
+.faceFront,
+.faceBack {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.faceFront {
+  transform: rotateY(0deg) translateZ(0.5px);
+}
+
+.faceBack {
+  transform: rotateY(180deg) translateZ(0.5px);
+}
+
+.faceHidden {
+  pointer-events: none;
+}
+
+/* Reduced motion: comutare instantanee cu fade, fără spin 3D */
+.flipStageReduced {
+  transform: none !important;
+  transition: none !important;
+}
+
+.flipStageReduced .faceFront,
+.flipStageReduced .faceBack {
+  transform: none !important;
+  backface-visibility: visible;
+  -webkit-backface-visibility: visible;
+  transition: opacity 0.15s ease;
+}
+
+.flipStageReduced .faceHidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.serratedTop,
+.serratedBottom,
+.serratedTopKraft,
+.serratedBottomKraft {
+  display: block;
+  width: 100%;
+  flex-shrink: 0;
+}
+
+.serratedTop {
+  height: 8px;
+  color: var(--paper-bg);
+  margin-bottom: -1px;
+}
+
+.serratedBottom {
+  height: 12px;
+  color: var(--paper-bg-bottom);
+  margin-top: -1px;
+}
+
+.serratedTopKraft {
+  height: 8px;
+  color: var(--kraft-bg);
+  margin-bottom: -1px;
+}
+
+.serratedBottomKraft {
+  height: 12px;
+  color: var(--kraft-bg-bottom);
+  margin-top: -1px;
+}
+
+.paperBody,
+.kraftBody {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  padding: 18px 18px 34px;
+  color: var(--paper-ink);
+  font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.44;
+  box-shadow:
+    inset 1px 0 0 rgba(255, 255, 255, 0.58),
+    inset -1px 0 0 rgba(28, 25, 23, 0.06),
+    var(--paper-shadow);
+}
+
+.paperBody {
+  background-color: var(--paper-bg);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.042'/%3E%3C/svg%3E"),
+    linear-gradient(
+      90deg,
+      rgba(28, 25, 23, 0.045) 0%,
+      rgba(255, 255, 255, 0.22) 18%,
+      rgba(255, 255, 255, 0.05) 50%,
+      rgba(255, 255, 255, 0.16) 82%,
+      rgba(28, 25, 23, 0.05) 100%
+    ),
+    linear-gradient(
+      180deg,
+      transparent 0%,
+      transparent 33%,
+      rgba(28, 25, 23, 0.025) 33.4%,
+      rgba(255, 255, 255, 0.16) 33.9%,
+      transparent 35%,
+      transparent 67%,
+      rgba(28, 25, 23, 0.022) 67.4%,
+      rgba(255, 255, 255, 0.12) 67.9%,
+      transparent 69%,
+      transparent 100%
+    ),
+    linear-gradient(
+      180deg,
+      var(--paper-bg) 0%,
+      var(--paper-bg) 68%,
+      var(--paper-bg-bottom) 100%
+    );
+  background-size: 160px 160px, 100% 100%, 100% 100%, 100% 100%;
+}
+
+.kraftBody {
+  background-color: var(--kraft-bg);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='k'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.42 0.78' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0.36 0 0 0 0.22 0 0.28 0 0 0.15 0 0 0.18 0 0.08 0 0 0 0.08 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23k)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse 2px 1px at 19% 27%, rgba(92, 62, 36, 0.11) 0%, transparent 100%),
+    radial-gradient(ellipse 1.5px 2px at 73% 61%, rgba(74, 48, 28, 0.09) 0%, transparent 100%),
+    linear-gradient(
+      90deg,
+      rgba(48, 34, 22, 0.05) 0%,
+      rgba(255, 252, 244, 0.14) 22%,
+      transparent 52%,
+      rgba(48, 34, 22, 0.055) 100%
+    ),
+    linear-gradient(
+      180deg,
+      var(--kraft-bg) 0%,
+      var(--kraft-bg) 64%,
+      var(--kraft-bg-bottom) 100%
+    );
+  background-size: 180px 180px, 47px 41px, 67px 59px, 100% 100%, 100% 100%;
+}
+
+.kraftBody::after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border: 1px solid rgba(74, 51, 34, 0.13);
+  border-radius: 3px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    0 1px 0 rgba(255, 255, 255, 0.24);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.slotCastShadow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 16px;
+  background: linear-gradient(
+    180deg,
+    rgba(20, 17, 15, 0.2) 0%,
+    rgba(20, 17, 15, 0.05) 45%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+.topPerforation {
+  position: absolute;
+  top: 6px;
+  left: 10px;
+  right: 10px;
+  height: 0;
+  border-top: 1px dashed rgba(28, 25, 23, 0.17);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.42);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.paperGlare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--glare-opacity);
+  transition: opacity 0.28s ease;
+  background: radial-gradient(
+    circle 210px at var(--glare-x) var(--glare-y),
+    rgba(255, 255, 255, 0.45) 0%,
+    rgba(255, 255, 255, 0.12) 42%,
+    transparent 74%
+  );
+  mix-blend-mode: soft-light;
+}
+
+/* Ștampilă discretă la ruperea bonului (checkout) */
+.readyStamp {
+  position: absolute;
+  top: 44%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-12deg);
+  z-index: 5;
+  padding: 5px 14px;
+  border: 2px solid var(--paper-eco-ink);
+  border-radius: 6px;
+  color: var(--paper-eco-ink);
+  background: rgba(252, 249, 242, 0.88);
+  font-size: 0.92rem;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  pointer-events: none;
+}
+
+.receiptHeader,
+.certHeader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  position: relative;
+  z-index: 1;
+}
+
+.brandMark,
+.certBrand {
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  color: var(--paper-ink);
+}
+
+.certBrand {
+  color: var(--paper-eco-ink);
+}
+
+.metaRow {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.68rem;
+  color: var(--paper-muted);
+}
+
+.dashedRule {
+  width: 100%;
+  border-top: 1.5px dashed var(--paper-dash);
+  margin: 10px 0;
+}
+
+.doubleRule {
+  width: 100%;
+  height: 4px;
+  border-top: 1.5px dashed var(--paper-ink);
+  border-bottom: 1.5px dashed var(--paper-ink);
+  opacity: 0.55;
+  margin: 10px 0;
+}
+
+/* Linii interactive pe bon (Sync 3-way + Thermal Flash) */
+.lineItems {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  position: relative;
+  z-index: 1;
+}
+
+.lineItemWrap {
+  margin: 0;
+}
+
+.lineItemBtn {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding: 4px 6px;
+  margin: 0 -6px;
+  width: calc(100% + 12px);
+  border: none;
+  border-left: 2px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--paper-ink);
+  font: inherit;
+  font-size: 0.77rem;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.lineItemBtn:hover,
+.lineItemHighlighted {
+  background: rgba(140, 98, 40, 0.11);
+  border-left-color: var(--paper-bronze);
+}
+
+.lineItemThermalFlash {
+  animation: thermalInkPulse 0.85s var(--ease-out-expo);
+}
+
+@keyframes thermalInkPulse {
+  0% {
+    background: rgba(181, 145, 90, 0.34);
+  }
+  100% {
+    background: transparent;
+  }
+}
+
+.lineItemName {
+  color: var(--paper-ink);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lineItemQty {
+  font-weight: 800;
+  color: var(--paper-muted);
+  white-space: nowrap;
+}
+
+.lineItemPrice {
+  font-weight: 700;
+  color: var(--paper-ink);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.breakdownStrip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px dotted var(--paper-dash);
+  font-size: 0.67rem;
+  color: var(--paper-muted);
+}
+
+.breakdownMeta {
+  font-weight: 600;
+}
+
+.breakdownZones {
+  font-weight: 700;
+  color: var(--paper-ink);
+}
+
+.summaryLine {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 0.76rem;
+  color: var(--paper-muted);
+  margin-bottom: 8px;
+}
+
+.dottedLeader {
+  flex: 1;
+  border-bottom: 1px dotted var(--paper-dash);
+  transform: translateY(-3px);
+}
+
+.freeTag {
+  color: var(--paper-ink);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.ecoLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 9px;
+  border-radius: 7px;
+  background: var(--paper-eco-bg);
+  border: 1px solid var(--paper-eco-border);
+  color: var(--paper-eco-ink);
+  font-size: 0.75rem;
+}
+
+.ecoLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.ecoValue {
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.totalLine {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.totalTitleGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.totalLabel {
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--paper-ink);
+}
+
+.totalSubCount {
+  font-size: 0.67rem;
+  color: var(--paper-muted);
+}
+
+.totalAmount {
+  font-size: 1.24rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: var(--paper-ink);
+  white-space: nowrap;
+}
+
+.paymentRuleNote {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 9px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: rgba(28, 25, 23, 0.05);
+  border: 1px solid rgba(28, 25, 23, 0.1);
+  color: var(--paper-muted);
+  font-size: 0.68rem;
+  line-height: 1.35;
+}
+
+.paymentRuleNote svg {
+  flex-shrink: 0;
+  color: var(--paper-bronze);
+}
+
+.barcodeBlock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin: 4px 0 8px;
+  color: var(--paper-ink);
+}
+
+.barcodeSvg {
+  width: min(214px, 92%);
+  height: 36px;
+  display: block;
+}
+
+.barcodeCode {
+  font-size: 0.66rem;
+  letter-spacing: 0.16em;
+  color: var(--paper-muted);
+}
+
+.thankYouMsg {
+  margin: 0;
+  text-align: center;
+  font-size: 0.71rem;
+  font-weight: 600;
+  color: var(--paper-muted);
+  font-style: italic;
+}
+
+/* ================= VERSO: CERTIFICAT DE IMPACT CIRCULAR ================= */
+.gaugeSection {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  position: relative;
+  z-index: 1;
+}
+
+.gaugeVisual {
+  position: relative;
+  width: 88px;
+  height: 88px;
+  flex-shrink: 0;
+}
+
+.gaugeSvg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.gaugeTrack {
+  fill: none;
+  stroke: rgba(28, 25, 23, 0.13);
+  stroke-width: 4.5;
+}
+
+.gaugeProgress {
+  fill: none;
+  stroke: var(--paper-eco-ink);
+  stroke-width: 4.5;
+  stroke-linecap: round;
+}
+
+.gaugeCenter {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.1;
+}
+
+.gaugeCenter strong {
+  font-size: 0.84rem;
+  font-weight: 900;
+  color: var(--paper-ink);
+}
+
+.gaugeCenter span {
+  font-size: 0.63rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--paper-eco-ink);
+}
+
+.gaugeInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.tierBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  align-self: flex-start;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--paper-eco-bg);
+  border: 1px solid var(--paper-eco-border);
+  color: var(--paper-eco-ink);
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+.milestoneText {
+  margin: 0;
+  font-size: 0.7rem;
+  color: var(--paper-muted);
+  line-height: 1.38;
+}
+
+.equivalencesGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 12px;
+  position: relative;
+  z-index: 1;
+}
+
+.eqCell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 6px;
+  border-radius: 7px;
+  background: rgba(28, 25, 23, 0.045);
+  border: 1px solid rgba(28, 25, 23, 0.1);
+  text-align: center;
+}
+
+.eqLabel {
+  font-size: 0.6rem;
+  color: var(--paper-muted);
+  line-height: 1.25;
+}
+
+.eqVal {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--paper-ink);
+}
+
+.pickupSummary {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  position: relative;
+  z-index: 1;
+}
+
+.pickupHeader {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: var(--paper-bronze);
+}
+
+.pickupZonesList {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--paper-ink);
+  font-weight: 600;
+}
+
+.guaranteesList {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  position: relative;
+  z-index: 1;
+}
+
+.guaranteesList li {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 0.68rem;
+  color: var(--paper-muted);
+  line-height: 1.35;
+}
+
+.guaranteesList li svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--paper-eco-ink);
+}
+
+.versoFooterRow {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  position: relative;
+  z-index: 1;
+}
+
+.copyBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 7px;
+  border: 1px solid rgba(28, 25, 23, 0.24);
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--paper-ink);
+  font: inherit;
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    transform 0.18s var(--ease-spring);
+}
+
+.copyBtn:hover {
+  background: rgba(255, 255, 255, 0.85);
+  border-color: var(--paper-bronze);
+  transform: translateY(-1px);
+}
+
+.copyBtn:active {
+  transform: scale(0.96);
+}
+
+.craftStamp {
+  width: 78px;
+  height: 78px;
+  color: var(--paper-eco-ink);
+  opacity: 0.72;
+  transform: rotate(-8deg);
+  flex-shrink: 0;
+  margin-bottom: 6px;
+  margin-right: 4px;
+  pointer-events: none;
+}
+
+/* Colț triunghiular real îndoit (Dog-ear) pe ambele fețe */
+.dogEarBtn {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 6px;
+  border: none;
+  padding: 6px 28px 5px 10px;
+  background: transparent;
+  color: var(--paper-muted);
+  font: inherit;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: color 0.18s ease;
+}
+
+.dogEarBtn:hover {
+  color: var(--paper-ink);
+}
+
+.dogEarLabel {
+  position: relative;
+  z-index: 2;
+  display: inline-block;
+  transition: transform 0.22s var(--ease-smooth);
+}
+
+.dogEarBtn:hover .dogEarLabel {
+  transform: translateX(-2px);
+}
+
+.dogEarCorner {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 24px;
+  height: 24px;
+  pointer-events: none;
+  background: linear-gradient(
+    135deg,
+    transparent 48%,
+    rgba(28, 25, 23, 0.11) 49.5%,
+    rgba(140, 98, 40, 0.2) 100%
+  );
+  transition:
+    width 0.24s var(--ease-smooth),
+    height 0.24s var(--ease-smooth);
+}
+
+/* Fața triunghiulară pliată a colțului de hârtie */
+.dogEarCorner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    315deg,
+    rgba(255, 253, 248, 0.94) 0%,
+    rgba(235, 224, 206, 0.96) 58%,
+    rgba(198, 182, 158, 0.98) 100%
+  );
+  clip-path: polygon(0 100%, 100% 0, 0 0);
+  box-shadow: -2px -2px 4px rgba(24, 20, 17, 0.14);
+}
+
+/* Umbră triunghiulară fină proiectată sub colțul îndoit */
+.dogEarCorner::after {
+  content: "";
+  position: absolute;
+  inset: -3px 0 0 -3px;
+  background: linear-gradient(
+    135deg,
+    rgba(24, 20, 17, 0.12) 0%,
+    rgba(24, 20, 17, 0.04) 46%,
+    transparent 52%
+  );
+  clip-path: polygon(0 100%, 100% 0, 0 0);
+  z-index: -1;
+  transition: opacity 0.22s ease;
+  opacity: 0.72;
+}
+
+.dogEarBtn:hover .dogEarCorner {
+  width: 30px;
+  height: 30px;
+}
+
+.dogEarBtn:hover .dogEarCorner::after {
+  opacity: 1;
+}
+
+/* 3. Acțiuni sub bon + confirmare în 2 pași la golire */
+.actionsDock {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.checkoutBtn {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.clearBtn {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--muted);
+  border-radius: 10px;
+  padding: 9px 14px;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color 0.18s ease,
+    color 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.clearBtn:hover {
+  border-color: var(--danger);
+  color: var(--danger);
+  background: var(--error-bg);
+}
+
+.confirmClearBox {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--error-bg);
+  border: 1px solid var(--error-border);
+}
+
+.confirmClearText {
+  font-size: 0.83rem;
+  font-weight: 700;
+  color: var(--danger);
+}
+
+.confirmClearActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.confirmYesBtn {
+  border: none;
+  border-radius: 7px;
+  padding: 6px 11px;
+  background: var(--danger-solid);
+  color: #ffffff;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.confirmNoBtn {
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 6px 11px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (max-width: 420px) {
+  .paperStage {
+    margin: -6px 4px 0;
+  }
+
+  .paperBody,
+  .kraftBody {
+    padding: 14px 14px 26px;
+  }
+
+  .totalAmount {
+    font-size: 1.12rem;
+  }
+
+  .equivalencesGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .statusLed {
+    animation: none;
+  }
+
+  .paperTiltCard {
+    transform: none !important;
+  }
+
+  .paperGlare {
+    display: none;
+  }
+
+  .lineItemThermalFlash,
+  .paperFeedActive {
+    animation: none;
+  }
+}

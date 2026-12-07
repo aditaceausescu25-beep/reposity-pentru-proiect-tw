@@ -1,6 +1,22 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ETICHETE_LABEL, calculeazaImpactEco } from "../constants.js";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  EASE_EXPO,
+  ETICHETE_LABEL,
+  SPRING_SNAPPY,
+  calculeazaImpactEco,
+  estimeazaSpecificatii3D,
+} from "../constants.js";
+import {
+  IconCart,
+  IconClose,
+  IconCompare,
+  IconLeaf,
+  IconMapPin,
+  IconPackage,
+} from "./Icons.jsx";
+import CompareScene3D from "./CompareScene3D.jsx";
 import styles from "./ComparaBar.module.css";
 
 export default function ComparaBar({
@@ -11,186 +27,248 @@ export default function ComparaBar({
 }) {
   const [deschis, setDeschis] = useState(false);
 
-  if (!compara || compara.length === 0) return null;
+  useEffect(() => {
+    if (!deschis) return;
+    function handleKey(e) {
+      if (e.key === "Escape") setDeschis(false);
+    }
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [deschis]);
+
+  const areProduse = Boolean(compara && compara.length > 0);
 
   return (
     <>
-      <div className={styles.dock} role="region" aria-label="Compară produse">
-        <div className={styles.dockItems}>
-          <span className={styles.dockTitle}>
-            ⇄ Compară ({compara.length}/3)
-          </span>
-          {compara.map((item) => (
-            <div key={item.id} className={styles.chip}>
-              {item.imagine && (
-                <img src={item.imagine} alt={item.titlu} className={styles.chipImg} />
-              )}
-              <span className={styles.chipName}>{item.titlu}</span>
-              <button
-                type="button"
-                className={styles.chipRemove}
-                onClick={() => onScoate(item.id)}
-                aria-label={`Scoate ${item.titlu} din comparație`}
-              >
-                ✕
-              </button>
-            </div>
-          ))}
-        </div>
-
-        <div className={styles.dockActions}>
-          <button
-            type="button"
-            className="btn"
-            disabled={compara.length < 2}
-            onClick={() => setDeschis(true)}
+      <AnimatePresence>
+        {areProduse && (
+          <motion.div
+            className={styles.dock}
+            role="region"
+            aria-label="Compară produse"
+            initial={{ opacity: 0, y: 36, x: "-50%" }}
+            animate={{ opacity: 1, y: 0, x: "-50%" }}
+            exit={{ opacity: 0, y: 36, x: "-50%" }}
+            transition={SPRING_SNAPPY}
           >
-            {compara.length < 2
-              ? "Mai alege 1 produs"
-              : `Compară acum (${compara.length})`}
-          </button>
-          <button
-            type="button"
-            className={styles.clearBtn}
-            onClick={() => {
-              setDeschis(false);
-              onGoleste();
-            }}
-          >
-            Golește
-          </button>
-        </div>
-      </div>
-
-      {deschis && (
-        <div
-          className={styles.backdrop}
-          onClick={() => setDeschis(false)}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Tabel comparativ produse"
-        >
-          <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
-            <div className={styles.modalHeader}>
-              <h2>Comparație rapidă</h2>
-              <button
-                type="button"
-                className={styles.closeBtn}
-                onClick={() => setDeschis(false)}
-                aria-label="Închide comparația"
-              >
-                ✕
-              </button>
+            <div className={styles.dockItems}>
+              <span className={styles.dockTitle}>
+                <IconCompare size={15} />
+                <span>Compară ({compara.length}/3)</span>
+              </span>
+              <AnimatePresence initial={false}>
+                {compara.map((item) => (
+                  <motion.div
+                    key={item.id}
+                    layout
+                    className={styles.chip}
+                    initial={{ opacity: 0, scale: 0.78 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.78 }}
+                    transition={SPRING_SNAPPY}
+                  >
+                    {item.imagine && (
+                      <img src={item.imagine} alt={item.titlu} className={styles.chipImg} />
+                    )}
+                    <span className={styles.chipName}>{item.titlu}</span>
+                    <button
+                      type="button"
+                      className={styles.chipRemove}
+                      onClick={() => onScoate(item.id)}
+                      aria-label={`Scoate ${item.titlu} din comparație`}
+                    >
+                      <IconClose size={13} />
+                    </button>
+                  </motion.div>
+                ))}
+              </AnimatePresence>
             </div>
 
-            <div className={styles.tableWrap}>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th>Criteriu</th>
-                    {compara.map((item) => (
-                      <th key={item.id}>
-                        <div className={styles.colHead}>
-                          {item.imagine && (
-                            <img
-                              src={item.imagine}
-                              alt={item.titlu}
-                              className={styles.modalImg}
-                            />
-                          )}
-                          <Link
-                            to={`/produse/${item.id}`}
-                            className={styles.colTitle}
-                            onClick={() => setDeschis(false)}
+            <div className={styles.dockActions}>
+              <button
+                type="button"
+                className="btn"
+                disabled={compara.length < 2}
+                onClick={() => setDeschis(true)}
+              >
+                {compara.length < 2
+                  ? "Mai alege 1 produs"
+                  : `Compară acum (${compara.length})`}
+              </button>
+              <button
+                type="button"
+                className={styles.clearBtn}
+                onClick={() => {
+                  setDeschis(false);
+                  onGoleste();
+                }}
+              >
+                Golește
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {areProduse && deschis && (
+          <motion.div
+            className={styles.backdrop}
+            onClick={() => setDeschis(false)}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Tabel comparativ produse"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+          >
+            <motion.div
+              className={styles.modal}
+              data-lenis-prevent
+              onClick={(e) => e.stopPropagation()}
+              initial={{ opacity: 0, scale: 0.94, y: 18 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 12 }}
+              transition={{ duration: 0.28, ease: EASE_EXPO }}
+            >
+              <div className={styles.modalHeader}>
+                <div>
+                  <h2>Comparație 3D side-by-side</h2>
+                  <p className={styles.modalSub}>
+                    Rotește sincronizat cele {compara.length} modele 3D și compară specificațiile dedesubt
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className={styles.closeBtn}
+                  onClick={() => setDeschis(false)}
+                  aria-label="Închide comparația"
+                >
+                  <IconClose size={16} />
+                </button>
+              </div>
+
+              <CompareScene3D produse={compara} />
+
+              <div
+                className={styles.compareGrid}
+                style={{ "--cols": Math.min(compara.length, 3) }}
+              >
+                {compara.map((item) => {
+                  const eco = calculeazaImpactEco(item);
+                  const specs = estimeazaSpecificatii3D(item);
+                  const etichetaKey = (item.eticheta ?? "Vanzare").toLowerCase();
+                  const etichetaText =
+                    ETICHETE_LABEL[item.eticheta] ?? item.eticheta;
+
+                  return (
+                    <article key={item.id} className={styles.compareCard}>
+                      <div className={styles.cardTop}>
+                        {item.imagine && (
+                          <img
+                            src={item.imagine}
+                            alt={item.titlu}
+                            className={styles.modalImg}
+                          />
+                        )}
+                        <div className={styles.cardBadges}>
+                          <span className={`badge badge-${etichetaKey}`}>
+                            {etichetaText}
+                          </span>
+                          <span
+                            className={
+                              item.gata
+                                ? `${styles.statusPill} ${styles.statusOff}`
+                                : styles.statusPill
+                            }
                           >
-                            {item.titlu}
-                          </Link>
+                            {item.gata ? "Indisponibil" : "Disponibil"}
+                          </span>
                         </div>
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td>Preț</td>
-                    {compara.map((item) => (
-                      <td key={item.id} className={styles.strongCell}>
-                        {item.pret ?? "-"}
-                      </td>
-                    ))}
-                  </tr>
-                  <tr>
-                    <td>Tip anunț</td>
-                    {compara.map((item) => (
-                      <td key={item.id}>
-                        {ETICHETE_LABEL[item.eticheta] ?? item.eticheta}
-                      </td>
-                    ))}
-                  </tr>
-                  <tr>
-                    <td>Zonă</td>
-                    {compara.map((item) => (
-                      <td key={item.id}>📍 {item.zona ?? "Nespecificat"}</td>
-                    ))}
-                  </tr>
-                  <tr>
-                    <td>Status</td>
-                    {compara.map((item) => (
-                      <td key={item.id}>
-                        {item.gata ? "Indisponibil" : "Disponibil"}
-                      </td>
-                    ))}
-                  </tr>
-                  <tr>
-                    <td>Impact ecologic</td>
-                    {compara.map((item) => {
-                      const eco = calculeazaImpactEco(item);
-                      return (
-                        <td key={item.id} className={styles.ecoCell}>
-                          🌱 −{eco.co2Kg} kg CO₂
-                        </td>
-                      );
-                    })}
-                  </tr>
-                  <tr>
-                    <td>Descriere</td>
-                    {compara.map((item) => (
-                      <td key={item.id} className={styles.descCell}>
-                        {item.descriere ?? "-"}
-                      </td>
-                    ))}
-                  </tr>
-                  <tr>
-                    <td>Acțiuni</td>
-                    {compara.map((item) => (
-                      <td key={item.id}>
-                        <div className={styles.cellActions}>
-                          {!item.gata && (
-                            <button
-                              type="button"
-                              className="btn"
-                              onClick={() => onAdaugaInCos(item)}
-                            >
-                              + În coș
-                            </button>
-                          )}
+                        <Link
+                          to={`/produse/${item.id}`}
+                          className={styles.colTitle}
+                          onClick={() => setDeschis(false)}
+                        >
+                          {item.titlu}
+                        </Link>
+                      </div>
+
+                      <div className={styles.priceRow}>
+                        <strong className={styles.strongCell}>
+                          {item.pret ?? "-"}
+                        </strong>
+                        <span className={styles.ecoCell}>
+                          <IconLeaf size={14} />
+                          <span>−{eco.co2Kg} kg CO₂</span>
+                        </span>
+                      </div>
+
+                      <p className={styles.descCell}>
+                        {item.descriere ?? "Fără descriere suplimentară."}
+                      </p>
+
+                      <dl className={styles.specList}>
+                        <div className={styles.specRow}>
+                          <dt>Greutate</dt>
+                          <dd>{specs.greutate}</dd>
+                        </div>
+                        <div className={styles.specRow}>
+                          <dt>Material</dt>
+                          <dd>{specs.material}</dd>
+                        </div>
+                        <div className={styles.specRow}>
+                          <dt>Dimensiuni</dt>
+                          <dd>{specs.dimensiuni}</dd>
+                        </div>
+                        <div className={styles.specRow}>
+                          <dt>Stare</dt>
+                          <dd>{specs.stare}</dd>
+                        </div>
+                        <div className={styles.specRow}>
+                          <dt>Locație</dt>
+                          <dd className={styles.inlineCell}>
+                            <IconMapPin size={13} />
+                            <span>{item.zona ?? "Nespecificat"}</span>
+                          </dd>
+                        </div>
+                        <div className={styles.specRow}>
+                          <dt>Categorie eco</dt>
+                          <dd className={styles.inlineCell}>
+                            <IconPackage size={13} />
+                            <span>{eco.categorie}</span>
+                          </dd>
+                        </div>
+                      </dl>
+
+                      <div className={styles.cellActions}>
+                        {!item.gata && (
                           <button
                             type="button"
-                            className="btn-danger"
-                            onClick={() => onScoate(item.id)}
+                            className={`btn ${styles.modalCartBtn}`}
+                            onClick={() => onAdaugaInCos(item)}
                           >
-                            Elimină
+                            <IconCart size={14} />
+                            <span>Adaugă în coș</span>
                           </button>
-                        </div>
-                      </td>
-                    ))}
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
+                        )}
+                        <button
+                          type="button"
+                          className="btn-danger"
+                          onClick={() => onScoate(item.id)}
+                        >
+                          Elimină
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 }

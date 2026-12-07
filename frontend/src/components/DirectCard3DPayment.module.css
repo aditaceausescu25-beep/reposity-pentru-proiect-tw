@@ -1,0 +1,1074 @@
+.stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  padding: 8px 4px 12px;
+}
+
+.stageHeader {
+  text-align: center;
+  max-width: 520px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.eyebrow {
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent-dark);
+}
+
+.stageHeader h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 2.4vw, 1.7rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--text);
+}
+
+.subtitle {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+/* Arena 3D */
+.arena {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 18px 0 8px;
+}
+
+.haloGlow {
+  position: absolute;
+  width: min(470px, 92%);
+  height: 270px;
+  border-radius: 50%;
+  pointer-events: none;
+  filter: blur(42px);
+  opacity: 0.35;
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, var(--accent) 44%, transparent) 0%,
+    color-mix(in srgb, var(--sage) 28%, transparent) 55%,
+    transparent 80%
+  );
+  transition: opacity 0.45s ease, transform 0.45s ease, background 0.45s ease;
+}
+
+.stageProcessing .haloGlow {
+  opacity: 0.85;
+  transform: scale(1.08);
+  animation: haloPulse 1.3s ease-in-out infinite;
+}
+
+.stageSuccess .haloGlow {
+  opacity: 0.78;
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, var(--sage) 62%, transparent) 0%,
+    color-mix(in srgb, var(--online) 28%, transparent) 52%,
+    transparent 80%
+  );
+}
+
+/* Particule discrete la succes */
+.particleBurst {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.particle {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  opacity: 0;
+  animation: particlePop 0.95s var(--ease-out-expo) var(--delay, 0ms) forwards;
+}
+
+.particle_sage {
+  background: var(--sage);
+  box-shadow: 0 0 10px var(--sage);
+}
+
+.particle_terracotta {
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
+}
+
+.particle_amber {
+  background: var(--amber);
+  box-shadow: 0 0 10px var(--amber);
+}
+
+.cardScene {
+  --rx: 0deg;
+  --ry: 0deg;
+  --mx: 50%;
+  --my: 50%;
+  --sheen-o: 0;
+  position: relative;
+  z-index: 3;
+  width: min(444px, 100%);
+  aspect-ratio: 1.586 / 1;
+  min-height: 256px;
+  perspective: 1350px;
+}
+
+.tiltShell {
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 0.22s var(--ease-smooth);
+  will-change: transform;
+}
+
+.stageProcessing .tiltShell {
+  transform: none;
+}
+
+.cardInner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  border-radius: 22px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+  color: #f8f4ee;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.42),
+    0 26px 52px -12px rgba(28, 25, 23, 0.42),
+    0 10px 22px rgba(28, 25, 23, 0.18);
+  transition: border-color 0.45s ease, box-shadow 0.45s ease;
+}
+
+:global(:root[data-theme="dark"]) .face {
+  border-color: rgba(245, 240, 232, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.6),
+    0 30px 60px -10px rgba(0, 0, 0, 0.72),
+    0 0 0 1px rgba(242, 132, 102, 0.14);
+}
+
+.faceSuccess {
+  border-color: rgba(126, 226, 184, 0.72) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    0 0 0 2px color-mix(in srgb, var(--sage) 48%, transparent),
+    0 24px 54px -8px color-mix(in srgb, var(--sage) 42%, transparent) !important;
+}
+
+.faceInactive {
+  pointer-events: none;
+}
+
+.front {
+  padding: 22px 24px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.frontBank {
+  background:
+    radial-gradient(circle at 86% 14%, rgba(239, 116, 82, 0.56), transparent 50%),
+    radial-gradient(circle at 12% 90%, rgba(56, 161, 114, 0.46), transparent 54%),
+    linear-gradient(135deg, #1b1816 0%, #2f2823 48%, #151210 100%);
+}
+
+.frontEco {
+  background:
+    radial-gradient(circle at 84% 16%, rgba(126, 226, 184, 0.46), transparent 50%),
+    radial-gradient(circle at 14% 88%, rgba(240, 178, 84, 0.26), transparent 52%),
+    linear-gradient(135deg, #10261d 0%, #1c4433 48%, #0e2018 100%);
+}
+
+.metallicGrain {
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+    112deg,
+    rgba(255, 255, 255, 0.032) 0px,
+    rgba(255, 255, 255, 0.032) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+  pointer-events: none;
+}
+
+.glowBlob {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    122deg,
+    rgba(255, 255, 255, 0.18) 0%,
+    rgba(255, 255, 255, 0.03) 34%,
+    transparent 60%,
+    rgba(243, 213, 155, 0.12) 100%
+  );
+  pointer-events: none;
+}
+
+.holoSheen {
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  opacity: calc(0.26 + var(--sheen-o) * 0.72);
+  background:
+    radial-gradient(
+      280px circle at var(--mx) var(--my),
+      rgba(255, 255, 255, 0.36) 0%,
+      rgba(242, 162, 116, 0.2) 28%,
+      rgba(126, 226, 184, 0.2) 54%,
+      transparent 76%
+    ),
+    conic-gradient(
+      from 120deg at var(--mx) var(--my),
+      rgba(242, 132, 102, 0.18),
+      rgba(240, 178, 84, 0.18),
+      rgba(88, 201, 150, 0.22),
+      rgba(162, 196, 255, 0.16),
+      rgba(242, 132, 102, 0.18)
+    );
+  mix-blend-mode: screen;
+  transition: opacity 0.28s ease;
+}
+
+.topRow {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.chipGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.chip {
+  position: relative;
+  width: 46px;
+  height: 33px;
+  border-radius: 7px;
+  background: linear-gradient(135deg, #f8e2b0 0%, #d8a64c 50%, #9f6d1d 100%);
+  border: 1px solid rgba(255, 255, 255, 0.48);
+  box-shadow:
+    inset 0 0 0 1px rgba(28, 25, 23, 0.22),
+    0 2px 6px rgba(0, 0, 0, 0.28);
+  overflow: hidden;
+}
+
+.chipLineH {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: rgba(28, 25, 23, 0.28);
+}
+
+.chipLineV {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  background: rgba(28, 25, 23, 0.28);
+}
+
+.contactless {
+  color: rgba(248, 244, 238, 0.74);
+}
+
+.topRightMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.amountPill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.brand {
+  font-size: 0.88rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #f8f4ee;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+/* Input-uri integrate DIRECT pe fața cardului 3D */
+.cardFieldLabel,
+.cardFieldLabelRight {
+  display: block;
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: rgba(248, 244, 238, 0.74);
+  margin-bottom: 3px;
+}
+
+.cardFieldLabelRight {
+  text-align: right;
+}
+
+.numberFieldWrap {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+}
+
+.cardNumberInput {
+  width: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 11px;
+  padding: 9px 12px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  font-family: var(--font-sans);
+  font-size: clamp(1.06rem, 2.5vw, 1.32rem);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.cardNumberInput::placeholder {
+  color: rgba(248, 244, 238, 0.62);
+}
+
+.cardNumberInput:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.13);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.cardNumberInput:focus {
+  outline: none;
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(242, 132, 102, 0.9);
+  box-shadow: 0 0 0 3px rgba(242, 132, 102, 0.28);
+}
+
+.cardNumberInput:disabled {
+  background: transparent;
+  border-color: transparent;
+  padding-left: 0;
+  padding-right: 0;
+  opacity: 1;
+}
+
+.bottomRow {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 14px;
+}
+
+.holderWrap {
+  flex: 1;
+  min-width: 0;
+}
+
+.expiryWrap {
+  width: 96px;
+  flex-shrink: 0;
+}
+
+.cardHolderInput,
+.cardExpiryInput {
+  width: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 9px;
+  padding: 7px 10px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.cardHolderInput {
+  text-transform: uppercase;
+}
+
+.cardExpiryInput {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.cardHolderInput::placeholder,
+.cardExpiryInput::placeholder {
+  color: rgba(248, 244, 238, 0.62);
+}
+
+.cardHolderInput:hover:not(:disabled),
+.cardExpiryInput:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.13);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.cardHolderInput:focus,
+.cardExpiryInput:focus {
+  outline: none;
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(242, 132, 102, 0.9);
+  box-shadow: 0 0 0 3px rgba(242, 132, 102, 0.28);
+}
+
+.cardHolderInput:disabled,
+.cardExpiryInput:disabled {
+  background: transparent;
+  border-color: transparent;
+  padding-left: 0;
+  padding-right: 0;
+  opacity: 1;
+}
+
+/* Stiluri Eco Pass (total <= 1 RON) */
+.ecoChip {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(126, 226, 184, 0.2);
+  border: 1px solid rgba(126, 226, 184, 0.45);
+  color: #7ee2b8;
+}
+
+.ecoTag {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+  color: rgba(248, 244, 238, 0.9);
+}
+
+.ecoBody {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.ecoPrice {
+  font-family: var(--font-display);
+  font-size: clamp(1.3rem, 2.8vw, 1.65rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+
+.ecoImpactPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(126, 226, 184, 0.18);
+  border: 1px solid rgba(126, 226, 184, 0.42);
+  color: #b7f5d9;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.ecoFooter {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.ecoRight {
+  text-align: right;
+}
+
+.ecoValue {
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+}
+
+/* VERSO CARD */
+.back {
+  transform: rotateY(180deg);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.backBank {
+  padding: 22px 0 20px;
+  background:
+    radial-gradient(circle at 18% 82%, rgba(239, 116, 82, 0.24), transparent 55%),
+    linear-gradient(145deg, #1b1816 0%, #2b2420 55%, #161311 100%);
+}
+
+.backEco {
+  padding: 24px;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  background:
+    radial-gradient(circle at 50% 30%, rgba(126, 226, 184, 0.28), transparent 60%),
+    linear-gradient(145deg, #0e2018 0%, #1c4433 55%, #10261d 100%);
+}
+
+.ecoBackCenter {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.ecoBackSeal {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(126, 226, 184, 0.2);
+  border: 1px solid rgba(126, 226, 184, 0.45);
+  color: #7ee2b8;
+}
+
+.ecoBackCenter strong {
+  font-size: 0.9rem;
+  letter-spacing: 0.12em;
+}
+
+.ecoBackCenter p {
+  margin: 0;
+  font-size: 0.8rem;
+  color: rgba(248, 244, 238, 0.78);
+}
+
+.magStripe {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 44px;
+  background: linear-gradient(180deg, #0b0a09 0%, #171412 50%, #090807 100%);
+}
+
+.cvvSection {
+  position: relative;
+  z-index: 2;
+  padding: 0 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cvvHeaderRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.cvvLabel {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(248, 244, 238, 0.84);
+}
+
+.cvvHint {
+  font-size: 0.68rem;
+  color: rgba(248, 244, 238, 0.65);
+}
+
+.signatureStrip {
+  width: 100%;
+  padding: 6px 8px 6px 14px;
+  border-radius: 10px;
+  background: repeating-linear-gradient(
+    -45deg,
+    #f5f0e8 0px,
+    #f5f0e8 6px,
+    #ece4d8 6px,
+    #ece4d8 12px
+  );
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  box-shadow: inset 0 1px 3px rgba(28, 25, 23, 0.18);
+}
+
+.signatureLines {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #6b6259;
+  font-style: italic;
+}
+
+.cvvInput {
+  width: 84px;
+  border: 2px solid #c04624;
+  border-radius: 8px;
+  padding: 7px 10px;
+  background: #ffffff;
+  color: #1c1917;
+  text-align: center;
+  font-family: var(--font-sans);
+  font-size: 1.08rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  font-variant-numeric: tabular-nums;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.cvvInput::placeholder {
+  color: #756d65;
+}
+
+.cvvInput:focus {
+  outline: none;
+  border-color: #9e3518;
+  box-shadow: 0 0 0 3px rgba(192, 70, 36, 0.25);
+}
+
+.backFooter {
+  position: relative;
+  z-index: 2;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.holoSeal {
+  width: 28px;
+  height: 18px;
+  border-radius: 5px;
+  flex-shrink: 0;
+  background: linear-gradient(
+    135deg,
+    rgba(242, 132, 102, 0.78),
+    rgba(240, 178, 84, 0.84),
+    rgba(126, 226, 184, 0.88)
+  );
+  border: 1px solid rgba(255, 255, 255, 0.45);
+}
+
+.backNote {
+  margin: 0;
+  font-size: 0.74rem;
+  color: rgba(248, 244, 238, 0.75);
+}
+
+/* Piedestal 3D */
+.pedestal {
+  position: relative;
+  width: min(360px, 84%);
+  height: 36px;
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pedestalShadow {
+  width: 82%;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(28, 25, 23, 0.26) 0%,
+    transparent 74%
+  );
+  filter: blur(5px);
+}
+
+:global(:root[data-theme="dark"]) .pedestalShadow {
+  background: radial-gradient(
+    ellipse at center,
+    rgba(0, 0, 0, 0.65) 0%,
+    transparent 74%
+  );
+}
+
+.orbitRing {
+  position: absolute;
+  width: 100%;
+  height: 26px;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--accent) 26%, transparent);
+  opacity: 0.4;
+  transition: border-color 0.4s ease, opacity 0.4s ease;
+}
+
+.stageProcessing .orbitRing {
+  opacity: 0.95;
+  border-color: var(--accent);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+.stageSuccess .orbitRing {
+  opacity: 0.9;
+  border-color: var(--sage);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--sage) 42%, transparent);
+}
+
+/* Controale editare */
+.editControls {
+  width: min(444px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.cardBar {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.flipBtn {
+  border: 1px solid color-mix(in srgb, var(--accent) 44%, transparent);
+  border-radius: 999px;
+  padding: 8px 15px;
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.2s var(--ease-spring),
+    box-shadow 0.2s ease;
+}
+
+.flipBtn:hover {
+  background: var(--accent-solid);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.flipBtn:active {
+  transform: scale(0.96);
+}
+
+.flipBtnAlert {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 32%, transparent);
+}
+
+.fieldDots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dotPill {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.dotPillOk {
+  background: var(--sage-soft);
+  border-color: color-mix(in srgb, var(--sage) 45%, transparent);
+  color: var(--sage);
+}
+
+.errorBanner {
+  width: 100%;
+  margin: 0;
+  text-align: center;
+}
+
+.payBtn {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 24px;
+  font-size: 1rem;
+  border-radius: 13px;
+}
+
+/* Status procesare */
+.processingBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.processingPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  color: var(--accent-dark);
+  font-size: 0.92rem;
+  font-weight: 800;
+}
+
+.processingDot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent-solid);
+  animation: dotBlink 0.85s ease-in-out infinite;
+}
+
+.processingSub {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+/* Rezultat succes */
+.successBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.successCheckWrap {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: var(--sage-soft);
+  color: var(--sage);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--sage) 26%, transparent);
+}
+
+.successCheckSvg {
+  width: 44px;
+  height: 44px;
+}
+
+.checkCircle {
+  stroke-dasharray: 120;
+  stroke-dashoffset: 120;
+  animation: drawStroke 0.55s var(--ease-out-expo) forwards;
+}
+
+.checkPath {
+  stroke-dasharray: 40;
+  stroke-dashoffset: 40;
+  animation: drawStroke 0.42s var(--ease-out-expo) 0.22s forwards;
+}
+
+.successTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.45rem, 2.8vw, 1.95rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--text);
+}
+
+.successPills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.successMetaPill {
+  padding: 6px 13px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 0.84rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.successEcoPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  background: var(--sage-soft);
+  border: 1px solid color-mix(in srgb, var(--sage) 40%, transparent);
+  color: var(--sage);
+  font-size: 0.84rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes haloPulse {
+  0%, 100% {
+    opacity: 0.65;
+    transform: scale(1.03);
+  }
+  50% {
+    opacity: 0.96;
+    transform: scale(1.12);
+  }
+}
+
+@keyframes dotBlink {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.75);
+  }
+}
+
+@keyframes drawStroke {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes particlePop {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--angle)) translateX(10px) scale(0.4);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateX(var(--dist)) scale(0.95);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tiltShell {
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .holoSheen {
+    opacity: 0.22 !important;
+  }
+
+  .checkCircle,
+  .checkPath {
+    stroke-dashoffset: 0 !important;
+    animation: none !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .cardScene {
+    min-height: 232px;
+  }
+
+  .front {
+    padding: 16px 16px 15px;
+  }
+
+  .cardNumberInput {
+    font-size: 1rem;
+    letter-spacing: 0.08em;
+    padding: 7px 10px;
+  }
+
+  .cardHolderInput,
+  .cardExpiryInput {
+    font-size: 0.82rem;
+    padding: 6px 8px;
+  }
+
+  .expiryWrap {
+    width: 82px;
+  }
+
+  .cvvSection,
+  .backFooter {
+    padding: 0 16px;
+  }
+
+  .cardBar {
+    justify-content: center;
+  }
+}
