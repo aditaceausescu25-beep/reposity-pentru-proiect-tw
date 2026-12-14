@@ -286,4 +286,4 @@ docker compose down -v         # resetare completă a bazei de date la database/
 | S12-R5 | În repository există `.env.example`, dar nu și `.env` | [.env.example](.env.example), [.gitignore](.gitignore) | verifică lista fișierelor din repository |
 | S12-R6 | `package-lock.json` este publicat pe GitHub pentru ambele proiecte | [backend/package-lock.json](backend/package-lock.json), [frontend/package-lock.json](frontend/package-lock.json) | verifică lista fișierelor din repository |
 | S12-R7 | Secțiunea Etapa 12 în README + jurnalul AI completat | [README.md](README.md), [ai-log/etapa-12.md](ai-log/etapa-12.md) | citire fișiere |
-| S12-R8 | Commit-ul „Stage 12” publicat pe GitHub | istoric git | `git log` |
+| S12-R8 | Commit-ul „Stage 12” publicat pe GitHub | [fb1b52f](https://github.com/aditaceausescu25-beep/reposity-pentru-proiect-tw/commit/fb1b52f) | `git log` |
