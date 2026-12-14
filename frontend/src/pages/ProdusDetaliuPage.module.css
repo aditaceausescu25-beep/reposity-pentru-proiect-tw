@@ -725,10 +725,8 @@
 
 .offerItem {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 10px;
   padding: 12px 14px;
   border-radius: 12px;
   background: var(--surface-alt);
@@ -740,6 +738,14 @@
 .offerItem:hover {
   transform: translateX(4px);
   border-color: var(--accent);
+}
+
+.offerTopRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
 .offerMeta {
@@ -1987,4 +1993,343 @@
 .cancelEditBtn:hover {
   border-color: var(--accent);
   background: var(--accent-soft);
+}
+
+/* Comunitate, Preț Dinamic Anti-Risipă, Midpoint, Status & Acțiuni Oferte, Pașaport Circular */
+.communityOwnerBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.ownerTrustSep {
+  opacity: 0.55;
+}
+
+.ownerTrustScore {
+  color: var(--text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.priceMainCol {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.priceValueRow {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.priceStrike {
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-decoration: line-through;
+  font-variant-numeric: tabular-nums;
+}
+
+.antiWasteNote {
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--accent-dark);
+  line-height: 1.35;
+}
+
+.reservePanel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.midpointToggleBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  border: 1px dashed color-mix(in srgb, var(--accent) 52%, var(--border));
+  background: var(--card);
+  color: var(--accent-dark);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.midpointToggleBtn:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.midpointWrap {
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.offerAuthorRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.offerStatusBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  border: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+
+.offerStatusPending {
+  background: var(--card);
+  color: var(--muted);
+}
+
+.offerStatusAccepted {
+  background: var(--sage-soft);
+  border-color: color-mix(in srgb, var(--sage) 45%, var(--border));
+  color: var(--sage);
+}
+
+.offerStatusRejected {
+  background: var(--surface-alt);
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.offerStatusCounter {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  color: var(--accent-dark);
+}
+
+.offerOwnerNote {
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.offerDecisionRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.offerActionBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    border-color 0.16s ease,
+    background-color 0.16s ease,
+    color 0.16s ease;
+}
+
+.offerActionBtn:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent-dark);
+}
+
+.offerActionBtn:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.offerAcceptBtn {
+  background: var(--sage-soft);
+  border-color: color-mix(in srgb, var(--sage) 45%, var(--border));
+  color: var(--sage);
+}
+
+.offerAcceptBtn:hover:not(:disabled) {
+  background: var(--sage-solid);
+  border-color: var(--sage-solid);
+  color: #ffffff;
+}
+
+.offerRejectBtn:hover:not(:disabled) {
+  border-color: var(--danger);
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+}
+
+.counterOfferBox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+
+.counterOfferBox input {
+  flex: 1 1 130px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 0.84rem;
+  background: var(--surface-alt);
+  color: var(--text);
+}
+
+.counterOfferBox input:focus {
+  border-color: var(--accent);
+}
+
+.offerAcceptedBanner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 13px;
+  margin-bottom: 10px;
+  border-radius: 11px;
+  background: var(--sage-soft);
+  border: 1px solid color-mix(in srgb, var(--sage) 40%, var(--border));
+  color: var(--text);
+  font-size: 0.82rem;
+}
+
+.offerChatLink,
+.offerChatBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: var(--card);
+  color: var(--accent-dark);
+  text-decoration: none;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.offerChatLink:hover,
+.offerChatBtn:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.predareStack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.secBtn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.storyStack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.detailSheetSection {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 2px;
+}
+
+.detailSheetTitle {
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.detailSheetGrid {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 24px;
+  row-gap: 0;
+}
+
+.detailSheetItem {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.detailSheetItem dt {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.detailSheetItem dd {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.4;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.sellerTrustLine {
+  font-variant-numeric: tabular-nums;
+}
+
+.reviewsAnchor {
+  scroll-margin-top: 96px;
+}
+
+@media (max-width: 640px) {
+  .detailSheetGrid {
+    grid-template-columns: 1fr;
+  }
 }

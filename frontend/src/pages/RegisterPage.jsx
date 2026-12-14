@@ -3,7 +3,10 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext.jsx";
 import styles from "./AuthForm.module.css";
 
+const NUME_MAX = 100;
+const EMAIL_MAX = 255;
 const PAROLA_MIN = 8;
+const PAROLA_MAX = 128;
 
 export default function RegisterPage() {
   const { user, register } = useAuth();
@@ -20,9 +23,18 @@ export default function RegisterPage() {
 
   function valideaza() {
     if (!nume.trim()) return "Numele este obligatoriu.";
+    if (nume.trim().length > NUME_MAX) {
+      return `Numele poate avea maximum ${NUME_MAX} de caractere.`;
+    }
     if (!email.includes("@")) return "Email invalid.";
+    if (email.trim().length > EMAIL_MAX) {
+      return `Email-ul poate avea maximum ${EMAIL_MAX} de caractere.`;
+    }
     if (parola.length < PAROLA_MIN) {
       return `Parola trebuie să aibă minimum ${PAROLA_MIN} caractere.`;
+    }
+    if (parola.length > PAROLA_MAX) {
+      return `Parola poate avea maximum ${PAROLA_MAX} de caractere.`;
     }
     if (parola !== confirmare) return "Parolele nu coincid.";
     return "";
@@ -64,6 +76,7 @@ export default function RegisterPage() {
             value={nume}
             onChange={(e) => setNume(e.target.value)}
             autoComplete="name"
+            maxLength={NUME_MAX}
             placeholder="Ex: Maria Popescu"
           />
         </label>
@@ -75,6 +88,7 @@ export default function RegisterPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             autoComplete="email"
+            maxLength={EMAIL_MAX}
             placeholder="maria@exemplu.ro"
           />
         </label>
@@ -86,6 +100,7 @@ export default function RegisterPage() {
             value={parola}
             onChange={(e) => setParola(e.target.value)}
             autoComplete="new-password"
+            maxLength={PAROLA_MAX}
             placeholder="Minimum 8 caractere"
           />
         </label>
@@ -97,6 +112,7 @@ export default function RegisterPage() {
             value={confirmare}
             onChange={(e) => setConfirmare(e.target.value)}
             autoComplete="new-password"
+            maxLength={PAROLA_MAX}
             placeholder="Repetă parola"
           />
         </label>

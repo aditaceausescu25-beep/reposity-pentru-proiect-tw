@@ -1,7 +1,8 @@
-# Baza de date pentru dezvoltare (MariaDB 11.4).
-# Pornire:  docker compose up -d
-# Oprire:   docker compose down
-# Resetare: docker compose down -v (șterge datele și rulează din nou schema.sql)
+# Stivă completă Târg Local (MariaDB 11.4 + Backend Express + Frontend Nginx SPA).
+# Pornire completă: docker compose up -d --build
+# Doar baza de date: docker compose up -d db
+# Oprire:            docker compose down
+# Resetare completă: docker compose down -v (șterge datele și rulează din nou schema.sql)
 services:
   db:
     image: mariadb:11.4
@@ -12,8 +13,9 @@ services:
       MARIADB_DATABASE: ${DB_NAME:-targlocal}
       MARIADB_USER: ${DB_USER:-targlocal}
       MARIADB_PASSWORD: ${DB_PASSWORD:?seteaza DB_PASSWORD in .env}
-    ports:
-      - "${DB_PORT:-3306}:3306"
+    # Baza rămâne pe rețeaua internă (db:3306); decomentează dacă vrei client SQL local:
+    # ports:
+    #   - "${DB_PORT:-3306}:3306"
     volumes:
       # datele rămân aici între reporniri
       - db_data:/var/lib/mysql
@@ -25,6 +27,39 @@ services:
       timeout: 5s
       retries: 20
       start_period: 20s
+
+  backend:
+    build:
+      context: ./backend
+    container_name: targlocal-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${BACKEND_PORT:-3001}:3001"
+    environment:
+      PORT: 3001
+      CORS_ORIGIN: http://localhost:${FRONTEND_PORT:-8080}
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_USER: ${DB_USER:-targlocal}
+      DB_PASSWORD: ${DB_PASSWORD:?seteaza DB_PASSWORD in .env}
+      DB_NAME: ${DB_NAME:-targlocal}
+      JWT_SECRET: ${JWT_SECRET:?seteaza JWT_SECRET in .env}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-2h}
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:${BACKEND_PORT:-3001}
+    container_name: targlocal-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${FRONTEND_PORT:-8080}:80"
 
 volumes:
   db_data:

@@ -8,7 +8,9 @@ import {
   EASE_EXPO,
   ETICHETE_LABEL,
   calculeazaImpactEco,
+  calculeazaPretDinamic,
   estimeazaSpecificatii3D,
+  urlProdus,
 } from "../constants.js";
 import {
   MODEL_LABELS,
@@ -514,6 +516,7 @@ function createPriceTagTexture(produs) {
     ctx.fillStyle = accent;
     ctx.fillRect(12, 12, 488, 44);
 
+    const pd = calculeazaPretDinamic(produs);
     const labelText = (
       ETICHETE_LABEL[produs?.eticheta] ??
       produs?.eticheta ??
@@ -523,9 +526,14 @@ function createPriceTagTexture(produs) {
     ctx.font = '700 20px system-ui, -apple-system, sans-serif';
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(produs?.gata ? `${labelText} • FINALIZAT` : labelText, 256, 35);
+    const headerText = produs?.gata
+      ? `${labelText} • FINALIZAT`
+      : pd
+        ? `${labelText} • ANTI-RISIPĂ`
+        : labelText;
+    ctx.fillText(headerText, 256, 35);
 
-    const pretText = String(produs?.pret ?? "Disponibil").slice(0, 18);
+    const pretText = String(pd ? pd.pretAfisat : produs?.pret ?? "Disponibil").slice(0, 18);
     ctx.fillStyle = "#f7f4ee";
     ctx.font = '700 54px system-ui, -apple-system, sans-serif';
     ctx.fillText(pretText, 256, 118);
@@ -625,7 +633,7 @@ export default function MarketStalls3D({
       pageProduse
         .map(
           (p) =>
-            `${p.id ?? ""}:${p.titlu ?? ""}:${p.pret ?? ""}:${p.eticheta ?? ""}:${p.gata ? 1 : 0}:${p.imagine ?? ""}`
+            `${p.id ?? ""}:${p.titlu ?? ""}:${p.pret ?? ""}:${p.eticheta ?? ""}:${p.gata ? 1 : 0}:${p.imagine ?? ""}:${p.pretDinamic?.activ ? 1 : 0}`
         )
         .join("|"),
     [pageProduse]
@@ -1177,7 +1185,11 @@ export default function MarketStalls3D({
       totalDragDist = 0;
       dragVelocity = 0;
       downHitStallIdx = raycastStall(e.clientX, e.clientY);
-      canvasEl.setPointerCapture?.(e.pointerId);
+      try {
+        canvasEl.setPointerCapture?.(e.pointerId);
+      } catch {
+        // ignore pointer capture errors
+      }
     }
 
     function onPointerMove(e) {
@@ -1198,6 +1210,11 @@ export default function MarketStalls3D({
         return;
       }
 
+      if (e.target !== canvasEl) {
+        onPointerLeave();
+        return;
+      }
+
       const hitIdx = raycastStall(e.clientX, e.clientY);
       if (hitIdx !== ctx.hoveredStallIdx) {
         ctx.hoveredStallIdx = hitIdx;
@@ -1213,7 +1230,13 @@ export default function MarketStalls3D({
     function onPointerUp(e) {
       if (!isDragging) return;
       isDragging = false;
-      canvasEl.releasePointerCapture?.(e.pointerId);
+      try {
+        if (canvasEl.hasPointerCapture?.(e.pointerId)) {
+          canvasEl.releasePointerCapture(e.pointerId);
+        }
+      } catch {
+        // ignore pointer capture errors
+      }
 
       // Inerție fină și clamp curat în limite
       ctx.targetScrollX = Math.max(
@@ -1380,9 +1403,6 @@ export default function MarketStalls3D({
         );
 
         if (isHovered) {
-          if (!reducedMotion) {
-            entry.productWrap.rotation.y += 0.026;
-          }
           entry.glowRingMat.opacity += (0.48 - entry.glowRingMat.opacity) * 0.16;
           spotlightTargetX = entry.worldX;
           spotlightTargetZ = entry.worldZ + 0.85;
@@ -1424,6 +1444,7 @@ export default function MarketStalls3D({
       canvasEl.removeEventListener("wheel", onWheel);
 
       sceneCtxRef.current = null;
+      pilasterInstanced.dispose();
       disposeObject3D(scene);
       sharedGeoSet.forEach((g) => g.dispose());
       sharedMatSet.forEach((m) => m.dispose());
@@ -1788,6 +1809,11 @@ export default function MarketStalls3D({
           {pageProduse.map((prod) => {
             const specs = estimeazaSpecificatii3D(prod);
             const eco = calculeazaImpactEco(prod);
+            const pd = calculeazaPretDinamic(prod);
+            const esteAlMeu = prod.esteAlMeu !== false;
+            const inCos = cos.some((c) => c.id === prod.id);
+            const inFav = favorite.includes(prod.id);
+            const inCompara = compara.some((c) => c.id === prod.id);
             const awningCls =
               prod.eticheta === "Donatie"
                 ? styles.fallbackAwningDonatie
@@ -1795,25 +1821,75 @@ export default function MarketStalls3D({
                   ? styles.fallbackAwningSchimb
                   : styles.fallbackAwningVanzare;
             return (
-              <article key={prod.id} className={styles.fallbackStall}>
+              <article
+                key={prod.id}
+                className={styles.fallbackStall}
+                data-testid="item"
+                data-id={prod.id}
+              >
                 <div className={awningCls} aria-hidden="true" />
                 <div className={styles.fallbackBody}>
                   <div className={styles.inspectorHeader}>
-                    <span className={getBadgeClass(prod.eticheta)}>
-                      {ETICHETE_LABEL[prod.eticheta] ?? prod.eticheta}
-                    </span>
+                    <div className={styles.inspectorBadges}>
+                      {onToggleProdus && esteAlMeu && (
+                        <input
+                          type="checkbox"
+                          className={styles.railCheck}
+                          checked={Boolean(prod.gata)}
+                          onChange={() => onToggleProdus(prod.id)}
+                          aria-label={`Marchează ${prod.titlu}`}
+                          data-testid="item-toggle"
+                        />
+                      )}
+                      <span className={getBadgeClass(prod.eticheta)}>
+                        {ETICHETE_LABEL[prod.eticheta] ?? prod.eticheta}
+                      </span>
+                      {pd && (
+                        <span className={styles.antiWasteBadge}>
+                          {pd.esteDonatieAcum
+                            ? "Anti-Risipă · Gratuit"
+                            : pd.areReducere
+                              ? `−${pd.procentReducereTotal || pd.procentScadere}%`
+                              : "Anti-Risipă"}
+                        </span>
+                      )}
+                    </div>
                     <span className={styles.ecoPill}>
                       <IconLeaf size={13} /> −{eco.co2Kg} kg CO₂
                     </span>
                   </div>
-                  <h3 className={styles.fallbackTitle}>{prod.titlu}</h3>
+                  <h3 className={styles.fallbackTitle}>
+                    <Link
+                      to={urlProdus(prod)}
+                      className={
+                        prod.gata
+                          ? `${styles.railName} ${styles.railNameDone}`
+                          : styles.railName
+                      }
+                      data-testid="item-link"
+                    >
+                      {prod.titlu}
+                    </Link>
+                  </h3>
                   <div className={styles.fallbackMeta}>
-                    <strong>{prod.pret}</strong>
+                    <span className={styles.pricePair}>
+                      <strong>{pd ? pd.pretAfisat : prod.pret}</strong>
+                      {pd?.areReducere && (
+                        <span className={styles.oldPriceStrike}>
+                          {pd.pretInitial} RON
+                        </span>
+                      )}
+                    </span>
                     <span>{specs.greutate}</span>
                   </div>
                   <div className={styles.locationRow}>
                     <IconMapPin size={13} />
                     <span>{prod.zona}</span>
+                    {!esteAlMeu && prod.vanzatorNume && (
+                      <span className={styles.sellerChip}>
+                        · {prod.vanzatorNume}
+                      </span>
+                    )}
                   </div>
                   <div className={styles.inspectorActions}>
                     <button
@@ -1826,13 +1902,76 @@ export default function MarketStalls3D({
                     </button>
                     <button
                       type="button"
-                      className={styles.actionIconBtn}
+                      className={
+                        inCos
+                          ? `${styles.actionIconBtn} ${styles.actionCartDone}`
+                          : styles.actionIconBtn
+                      }
                       onClick={() => onAdaugaInCos?.(prod)}
                       disabled={prod.gata}
-                      aria-label={`Adaugă ${prod.titlu} în coș`}
+                      aria-label={
+                        inCos
+                          ? `Deja în coș (${prod.titlu})`
+                          : `Adaugă ${prod.titlu} în coș`
+                      }
                     >
-                      <IconCart size={15} />
+                      {inCos ? <IconCheck size={15} /> : <IconCart size={15} />}
                     </button>
+                    <button
+                      type="button"
+                      className={
+                        inCompara
+                          ? `${styles.actionIconBtn} ${styles.actionIconActive}`
+                          : styles.actionIconBtn
+                      }
+                      onClick={() => onToggleCompara?.(prod)}
+                      aria-label={`Compară ${prod.titlu}`}
+                      aria-pressed={inCompara}
+                      title="Compară"
+                    >
+                      <IconCompare size={15} />
+                    </button>
+                    <button
+                      type="button"
+                      className={
+                        inFav
+                          ? `${styles.actionIconBtn} ${styles.actionFavActive}`
+                          : styles.actionIconBtn
+                      }
+                      onClick={(e) => onToggleFavorite?.(prod.id, e)}
+                      aria-label={
+                        inFav
+                          ? `Scoate ${prod.titlu} de la favorite`
+                          : `Adaugă ${prod.titlu} la favorite`
+                      }
+                      aria-pressed={inFav}
+                      title="Favorite"
+                    >
+                      <IconHeart size={15} filled={inFav} />
+                    </button>
+                    {onQuickView && (
+                      <button
+                        type="button"
+                        className={styles.actionIconBtn}
+                        onClick={() => onQuickView(prod)}
+                        aria-label={`Previzualizare rapidă ${prod.titlu}`}
+                        title="Previzualizare rapidă"
+                      >
+                        <IconEye size={15} />
+                      </button>
+                    )}
+                    {onDeleteProdus && esteAlMeu && (
+                      <button
+                        type="button"
+                        className={styles.railDeleteBtn}
+                        onClick={() => onDeleteProdus(prod.id)}
+                        aria-label={`Șterge ${prod.titlu}`}
+                        title="Șterge anunțul"
+                        data-testid="item-delete"
+                      >
+                        <IconTrash size={14} />
+                      </button>
+                    )}
                   </div>
                 </div>
               </article>
@@ -1910,6 +2049,12 @@ export default function MarketStalls3D({
   const inspectedInCompara = inspectedProdus
     ? compara.some((c) => c.id === inspectedProdus.id)
     : false;
+  const inspectedPretDinamic = inspectedProdus
+    ? calculeazaPretDinamic(inspectedProdus)
+    : null;
+  const inspectedEsteAlMeu = inspectedProdus
+    ? inspectedProdus.esteAlMeu !== false
+    : true;
 
   return (
     <div className={styles.splitLayout}>
@@ -2056,6 +2201,15 @@ export default function MarketStalls3D({
                   >
                     {inspectedProdus.gata ? "Indisponibil" : "Pe tarabă"}
                   </span>
+                  {inspectedPretDinamic && (
+                    <span className={styles.antiWasteBadge}>
+                      {inspectedPretDinamic.esteDonatieAcum
+                        ? "Anti-Risipă · Gratuit"
+                        : inspectedPretDinamic.areReducere
+                          ? `Anti-Risipă −${inspectedPretDinamic.procentReducereTotal || inspectedPretDinamic.procentScadere}%`
+                          : "Anti-Risipă"}
+                    </span>
+                  )}
                 </div>
 
                 <span className={styles.ecoPill}>
@@ -2072,9 +2226,18 @@ export default function MarketStalls3D({
                     {MODEL_LABELS[inspectedModelType] ?? MODEL_LABELS.generic}
                   </span>
                 </div>
-                <strong className={styles.inspectorPrice}>
-                  {inspectedProdus.pret}
-                </strong>
+                <div className={styles.inspectorPriceCol}>
+                  <strong className={styles.inspectorPrice}>
+                    {inspectedPretDinamic
+                      ? inspectedPretDinamic.pretAfisat
+                      : inspectedProdus.pret}
+                  </strong>
+                  {inspectedPretDinamic?.areReducere && (
+                    <span className={styles.oldPriceStrike}>
+                      {inspectedPretDinamic.pretInitial} RON
+                    </span>
+                  )}
+                </div>
               </div>
 
               <div className={styles.specsGrid}>
@@ -2105,6 +2268,11 @@ export default function MarketStalls3D({
               <div className={styles.locationRow}>
                 <IconMapPin size={14} />
                 <span>{inspectedProdus.zona}</span>
+                {!inspectedEsteAlMeu && inspectedProdus.vanzatorNume && (
+                  <span className={styles.sellerChip}>
+                    · De {inspectedProdus.vanzatorNume}
+                  </span>
+                )}
               </div>
 
               <div className={styles.inspectorActions}>
@@ -2201,6 +2369,8 @@ export default function MarketStalls3D({
           <ul className={styles.railList} data-lenis-prevent>
             {pageProduse.map((prod, idx) => {
               const globalNum = pageStart + idx + 1;
+              const esteAlMeu = prod.esteAlMeu !== false;
+              const pd = calculeazaPretDinamic(prod);
               const isCurrent =
                 inspectedProdus && String(inspectedProdus.id) === String(prod.id);
               const dotClass =
@@ -2209,6 +2379,12 @@ export default function MarketStalls3D({
                   : prod.eticheta === "Schimb"
                     ? styles.swatchSchimb
                     : styles.swatchVanzare;
+              const sublinie = [
+                prod.categorie_nume,
+                !esteAlMeu && prod.vanzatorNume ? prod.vanzatorNume : null,
+              ]
+                .filter(Boolean)
+                .join(" · ");
               return (
                 <li
                   key={prod.id}
@@ -2221,7 +2397,7 @@ export default function MarketStalls3D({
                   data-testid="item"
                   data-id={prod.id}
                 >
-                  {onToggleProdus && (
+                  {onToggleProdus && esteAlMeu && (
                     <input
                       type="checkbox"
                       className={styles.railCheck}
@@ -2238,7 +2414,7 @@ export default function MarketStalls3D({
                   <span className={dotClass} aria-hidden="true" />
                   <div className={styles.railInfo}>
                     <Link
-                      to={`/produse/${prod.id}`}
+                      to={urlProdus(prod)}
                       className={
                         prod.gata
                           ? `${styles.railName} ${styles.railNameDone}`
@@ -2249,14 +2425,14 @@ export default function MarketStalls3D({
                     >
                       {prod.titlu}
                     </Link>
-                    {prod.categorie_nume && (
-                      <span className={styles.railCategory}>
-                        {prod.categorie_nume}
-                      </span>
+                    {sublinie && (
+                      <span className={styles.railCategory}>{sublinie}</span>
                     )}
                   </div>
-                  <span className={styles.railPrice}>{prod.pret}</span>
-                  {onDeleteProdus && (
+                  <span className={styles.railPrice}>
+                    {pd ? pd.pretAfisat : prod.pret}
+                  </span>
+                  {onDeleteProdus && esteAlMeu && (
                     <button
                       type="button"
                       className={styles.railDeleteBtn}

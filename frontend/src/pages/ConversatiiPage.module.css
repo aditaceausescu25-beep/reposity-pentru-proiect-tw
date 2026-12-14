@@ -581,9 +581,16 @@
 
 .convRowTop {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+
+.convSellerGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
 }
 
 .convSeller {
@@ -593,6 +600,19 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.realChatPill {
+  flex-shrink: 0;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--sage-soft);
+  border: 1px solid color-mix(in srgb, var(--sage) 34%, var(--border));
+  color: var(--sage);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
 }
 
 .convTime {
@@ -772,6 +792,13 @@
   flex-direction: column;
 }
 
+.chatSellerRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
 .chatSellerName {
   font-size: 0.9rem;
   font-weight: 800;
@@ -779,6 +806,61 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.realChatBadge {
+  flex-shrink: 0;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--sage-soft);
+  border: 1px solid color-mix(in srgb, var(--sage) 36%, var(--border));
+  color: var(--sage);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.midpointToggleBtn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.73rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.2s var(--ease-spring);
+}
+
+.midpointToggleBtn:hover,
+.midpointToggleBtnActive {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+}
+
+.midpointToggleBtn:active {
+  transform: scale(0.96);
+}
+
+.midpointPanel {
+  max-height: 310px;
+  overflow-y: auto;
+  padding: 8px 10px;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  overscroll-behavior: contain;
 }
 
 .chatOnlineStatus {

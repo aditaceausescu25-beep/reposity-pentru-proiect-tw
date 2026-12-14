@@ -19,21 +19,42 @@ export function AuthProvider({ children }) {
     setUser(null);
   }, []);
 
+  const updateUser = useCallback((partial) => {
+    setUser((prev) => (prev ? { ...prev, ...partial } : prev));
+  }, []);
+
   // La pornire: dacă există token salvat, se verifică dacă mai este valid
   useEffect(() => {
     api.setUnauthorizedHandler(logout);
-    if (!api.getToken()) return;
+    const tokenInitial = api.getToken();
+    if (!tokenInitial) return;
+    let ignore = false;
     api
       .fetchMe()
-      .then(setUser)
-      .catch(logout)
-      .finally(() => setVerificare(false));
+      .then((u) => {
+        if (ignore || api.getToken() !== tokenInitial) return;
+        setUser(u);
+      })
+      .catch((err) => {
+        if (ignore || api.getToken() !== tokenInitial) return;
+        if (err?.status === 401) {
+          logout();
+        }
+      })
+      .finally(() => {
+        if (ignore || api.getToken() !== tokenInitial) return;
+        setVerificare(false);
+      });
+    return () => {
+      ignore = true;
+    };
   }, [logout]);
 
   async function login(email, parola) {
     const { token, user: loggedUser } = await api.login(email, parola);
     api.setToken(token);
     setUser(loggedUser);
+    setVerificare(false);
   }
 
   async function register(nume, email, parola) {
@@ -44,10 +65,13 @@ export function AuthProvider({ children }) {
     );
     api.setToken(token);
     setUser(createdUser);
+    setVerificare(false);
   }
 
   return (
-    <AuthContext.Provider value={{ user, verificare, login, register, logout }}>
+    <AuthContext.Provider
+      value={{ user, verificare, login, register, logout, updateUser }}
+    >
       {children}
     </AuthContext.Provider>
   );

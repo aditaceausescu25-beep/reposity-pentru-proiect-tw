@@ -1340,8 +1340,7 @@ export default function CartScene3D({
   const [reducedMotion, setReducedMotion] = useState(() =>
     getPrefersReducedMotion()
   );
-  const [autoRotate, setAutoRotate] = useState(() => !getPrefersReducedMotion());
-  const [dragging, setDragging] = useState(false);
+  const [autoRotate, setAutoRotate] = useState(false);
   const [hoveringItem3D, setHoveringItem3D] = useState(false);
 
   const containerRef = useRef(null);
@@ -1605,12 +1604,10 @@ export default function CartScene3D({
       targetElev: DEFAULT_CAM_ELEV,
       elev: DEFAULT_CAM_ELEV,
       camDist: initialDist,
-      isDragging: false,
+      isPointerDown: false,
       downX: 0,
       downY: 0,
       dragDistance: 0,
-      lastX: 0,
-      lastY: 0,
       hoveredItemId: null,
       recoilPos: 0,
       recoilVel: 0,
@@ -1688,45 +1685,18 @@ export default function CartScene3D({
     };
 
     const onPointerDown = (event) => {
-      state.isDragging = true;
+      state.isPointerDown = true;
       state.downX = event.clientX;
       state.downY = event.clientY;
       state.dragDistance = 0;
-      state.lastX = event.clientX;
-      state.lastY = event.clientY;
-      setDragging(true);
-      if (wrapEl.setPointerCapture) {
-        try {
-          wrapEl.setPointerCapture(event.pointerId);
-        } catch {
-          // ignore if capture is unsupported
-        }
-      }
     };
 
     const onPointerMove = (event) => {
-      if (state.isDragging) {
-        const dx = event.clientX - state.lastX;
-        const dy = event.clientY - state.lastY;
-        state.lastX = event.clientX;
-        state.lastY = event.clientY;
+      if (state.isPointerDown) {
         state.dragDistance = Math.hypot(
           event.clientX - state.downX,
           event.clientY - state.downY
         );
-        state.targetRotY += dx * 0.0095;
-        state.targetElev = Math.max(
-          0.16,
-          Math.min(0.76, state.targetElev + dy * 0.0065)
-        );
-        if (reducedMotionRef.current) {
-          state.rotY = state.targetRotY;
-          state.elev = state.targetElev;
-          turntable.rotation.set(0, state.rotY, 0);
-          applyCameraOrbit();
-          renderOnce();
-        }
-        return;
       }
 
       if (event.pointerType && event.pointerType !== "mouse") return;
@@ -1741,17 +1711,9 @@ export default function CartScene3D({
     };
 
     const onPointerUp = (event) => {
-      if (!state.isDragging) return;
-      const wasClick = state.dragDistance < 6;
-      state.isDragging = false;
-      setDragging(false);
-      if (wrapEl.releasePointerCapture) {
-        try {
-          wrapEl.releasePointerCapture(event.pointerId);
-        } catch {
-          // ignore if not captured
-        }
-      }
+      if (!state.isPointerDown) return;
+      const wasClick = state.dragDistance < 8;
+      state.isPointerDown = false;
       if (wasClick) {
         const hitId = pickItemIdAtEvent(event);
         if (hitId !== null && onSelectItemRef.current) {
@@ -1807,7 +1769,7 @@ export default function CartScene3D({
       const reduced = reducedMotionRef.current;
 
       if (!reduced) {
-        if (autoRotateRef.current && !state.isDragging) {
+        if (autoRotateRef.current) {
           state.targetRotY += dt * 0.28;
         }
 
@@ -2179,7 +2141,9 @@ export default function CartScene3D({
         {webglSupported && (
           <div className={styles.controls}>
             <span className={styles.dragHint}>
-              {isEmpty ? "Trage pentru rotire 360°" : "Click pe obiect sau trage 360°"}
+              {isEmpty
+                ? "Cărucior 3D interactiv"
+                : "Click pe un obiect pentru evidențiere"}
             </span>
             <button
               type="button"
@@ -2206,12 +2170,9 @@ export default function CartScene3D({
         <div
           ref={containerRef}
           className={`${styles.canvasWrap} ${
-            dragging
-              ? styles.canvasWrapDragging
-              : hoveringItem3D
-                ? styles.canvasWrapPointer
-                : ""
+            hoveringItem3D ? styles.canvasWrapPointer : ""
           }`}
+          style={{ cursor: hoveringItem3D ? "pointer" : "default" }}
           role="img"
           aria-label={
             isEmpty

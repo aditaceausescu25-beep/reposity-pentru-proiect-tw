@@ -1,8 +1,16 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { updateProdus } from "../api.js";
-import { EASE_EXPO, calculeazaImpactEco, extragePret } from "../constants.js";
+import { cumparaProdus } from "../api.js";
+import { useAuth } from "../auth/AuthContext.jsx";
+import { readUserStorage } from "../utils/userStorage.js";
+import {
+  EASE_EXPO,
+  calculeazaImpactEco,
+  extragePret,
+  obtinePretAfisat,
+  rotunjesteRon,
+} from "../constants.js";
 import {
   IconArrowLeft,
   IconArrowRight,
@@ -17,25 +25,67 @@ import AddressMapPicker from "../components/AddressMapPicker.jsx";
 import DirectCard3DPayment from "../components/DirectCard3DPayment.jsx";
 import styles from "./CheckoutPage.module.css";
 
-function citesteProfilSalvat() {
-  try {
-    const raw = localStorage.getItem("marketplace_profil");
-    if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === "object" ? parsed : {};
-  } catch {
-    return {};
-  }
+function citesteProfilSalvat(user, profilServer) {
+  const stored = readUserStorage("marketplace_profil", user?.id, {});
+  const local = stored && typeof stored === "object" ? stored : {};
+  const server =
+    profilServer && typeof profilServer === "object" ? profilServer : {};
+  const numeServer = typeof server.nume === "string" ? server.nume.trim() : "";
+  const numeLocal = typeof local.nume === "string" ? local.nume.trim() : "";
+  const numeProfil = numeServer || numeLocal;
+  const numeFallback =
+    numeProfil && numeProfil !== "Membru Târg Local"
+      ? numeProfil
+      : typeof user?.nume === "string"
+        ? user.nume.trim()
+        : "";
+  return {
+    nume: numeFallback,
+    telefon:
+      (typeof server.telefon === "string" && server.telefon.trim()
+        ? server.telefon
+        : typeof local.telefon === "string"
+          ? local.telefon
+          : "") || "",
+    oras:
+      (typeof server.oras === "string" && server.oras.trim()
+        ? server.oras
+        : typeof local.oras === "string"
+          ? local.oras
+          : "") || "",
+    adresa:
+      (typeof server.adresa === "string" && server.adresa.trim()
+        ? server.adresa
+        : typeof local.adresa === "string"
+          ? local.adresa
+          : "") || "",
+  };
 }
 
-export default function CheckoutPage({ cos, onGolesteCos, onSalveazaComanda }) {
+export default function CheckoutPage({
+  profil = null,
+  cos,
+  onScoateDinCos,
+  onGolesteCos,
+  onSalveazaComanda,
+}) {
+  const { user } = useAuth();
   const [pas, setPas] = useState(1);
   const [directie, setDirectie] = useState(1);
 
-  const [nume, setNume] = useState(() => citesteProfilSalvat().nume || "");
-  const [telefon, setTelefon] = useState(() => citesteProfilSalvat().telefon || "");
-  const [oras, setOras] = useState(() => citesteProfilSalvat().oras || "");
-  const [adresa, setAdresa] = useState(() => citesteProfilSalvat().adresa || "");
+  const profilImplicit = useMemo(
+    () => citesteProfilSalvat(user, profil),
+    [user, profil]
+  );
+  const [numeEdit, setNumeEdit] = useState(null);
+  const [telefonEdit, setTelefonEdit] = useState(null);
+  const [orasEdit, setOrasEdit] = useState(null);
+  const [adresaEdit, setAdresaEdit] = useState(null);
+
+  const nume = numeEdit ?? profilImplicit.nume;
+  const telefon = telefonEdit ?? profilImplicit.telefon;
+  const oras = orasEdit ?? profilImplicit.oras;
+  const adresa = adresaEdit ?? profilImplicit.adresa;
 
   const [titularCard, setTitularCard] = useState("");
   const [numarCard, setNumarCard] = useState("");
@@ -61,9 +111,8 @@ export default function CheckoutPage({ cos, onGolesteCos, onSalveazaComanda }) {
     };
   }, []);
 
-  const totalPret = cos.reduce(
-    (sum, item) => sum + extragePret(item) * item.cantitate,
-    0
+  const totalPret = rotunjesteRon(
+    cos.reduce((sum, item) => sum + extragePret(item) * item.cantitate, 0)
   );
   const totalCo2 = cos.reduce(
     (sum, item) => sum + calculeazaImpactEco(item).co2Kg * item.cantitate,
@@ -96,8 +145,20 @@ export default function CheckoutPage({ cos, onGolesteCos, onSalveazaComanda }) {
       if (numarCard.replace(/\s/g, "").length !== 16) {
         return "Numărul cardului trebuie să conțină exact 16 cifre.";
       }
-      if (!/^\d{2}\/\d{2}$/.test(expirare.trim())) {
+      const expMatch = expirare.trim().match(/^(\d{2})\/(\d{2})$/);
+      if (!expMatch) {
         return "Data expirării trebuie să fie în format LL/AA (ex: 09/28).";
+      }
+      const lunaExp = Number(expMatch[1]);
+      const anExp = 2000 + Number(expMatch[2]);
+      if (lunaExp < 1 || lunaExp > 12) {
+        return "Luna expirării cardului trebuie să fie între 01 și 12.";
+      }
+      const acumData = new Date();
+      const anCurent = acumData.getFullYear();
+      const lunaCurenta = acumData.getMonth() + 1;
+      if (anExp < anCurent || (anExp === anCurent && lunaExp < lunaCurenta)) {
+        return "Cardul introdus este expirat. Verifică data expirării.";
       }
       if (!/^\d{3}$/.test(cvv.trim())) {
         return "Codul CVV trebuie să aibă 3 cifre. Întoarce cardul pentru a-l completa.";
@@ -143,22 +204,23 @@ export default function CheckoutPage({ cos, onGolesteCos, onSalveazaComanda }) {
     setEroare("");
     setStarePlata("procesare");
 
-    const produseSnapshot = cos.map((item) => ({
+    const cosSnapshot = [...cos];
+    const produseSnapshot = cosSnapshot.map((item) => ({
       id: item.id,
       titlu: item.titlu,
       cantitate: item.cantitate,
-      pret: item.pret ?? "Gratuit",
+      pret: obtinePretAfisat(item),
     }));
     const totalSnapshot = totalPret;
     const co2Snapshot = totalCo2;
     const necesitaCardSnapshot = necesitaCard;
     const numeSnapshot = nume.trim();
-    const telefonSnapshot = telefon.trim();
-    const adresaSnapshot = `${adresa.trim()}, ${oras.trim()}`;
+    const telefonSnapshot = telefon.trim().slice(0, 40);
+    const adresaSnapshot = `${adresa.trim()}, ${oras.trim()}`.slice(0, 255);
 
     const spinMs = prefersReduced ? 320 : 2600;
     const apiPromise = Promise.allSettled(
-      cos.map((item) => updateProdus(item.id, { gata: true, rezervare: null }))
+      cosSnapshot.map((item) => cumparaProdus(item.id))
     );
     const spinPromise = new Promise((resolve) => {
       if (spinTimerRef.current) clearTimeout(spinTimerRef.current);
@@ -168,26 +230,86 @@ export default function CheckoutPage({ cos, onGolesteCos, onSalveazaComanda }) {
       }, spinMs);
     });
 
-    await Promise.all([apiPromise, spinPromise]);
+    const [apiResults] = await Promise.all([apiPromise, spinPromise]);
 
     if (!mountedRef.current) return;
+
+    const failedItems = [];
+    const succeededItems = [];
+    apiResults.forEach((res, idx) => {
+      const item = cosSnapshot[idx];
+      if (res.status === "rejected") {
+        failedItems.push({ item, reason: res.reason });
+      } else {
+        succeededItems.push(item);
+      }
+    });
+
+    if (failedItems.length > 0) {
+      const deScos = new Set();
+      for (const { item, reason } of failedItems) {
+        if (reason?.status === 409) {
+          deScos.add(item.id);
+        }
+      }
+      for (const item of succeededItems) {
+        deScos.add(item.id);
+      }
+      deScos.forEach((id) => onScoateDinCos?.(id));
+
+      const titluriEsuate = failedItems
+        .map(({ item }) => `„${item.titlu}”`)
+        .join(", ");
+      const motivPrim = failedItems[0].reason?.message;
+
+      setStarePlata("editare");
+      if (succeededItems.length > 0) {
+        const titluriReusite = succeededItems
+          .map((item) => `„${item.titlu}”`)
+          .join(", ");
+        setEroare(
+          `Comandă parțială: ${titluriReusite} au fost cumpărate și scoase din coș, dar ${titluriEsuate} nu au putut fi procesate (${motivPrim || "produs indisponibil"}).`
+        );
+      } else {
+        setEroare(
+          motivPrim
+            ? `${motivPrim}${deScos.size > 0 ? ` (${titluriEsuate} eliminate din coș).` : ""}`
+            : "Nu am putut finaliza comanda. Verifică produsele și conexiunea."
+        );
+      }
+      return;
+    }
 
     const comandaNoua = {
       numar: Math.floor(100000 + Math.random() * 900000),
       data: new Date().toLocaleDateString("ro-RO"),
       nume: numeSnapshot,
       telefon: telefonSnapshot,
+      adresa: adresaSnapshot,
       adresaCompleta: adresaSnapshot,
+      metodaPlata: necesitaCardSnapshot ? "Card 3D" : "Predare personală",
       total: totalSnapshot,
       co2Economisit: co2Snapshot,
       platitCuCard: necesitaCardSnapshot,
       produse: produseSnapshot,
     };
 
-    if (onSalveazaComanda) onSalveazaComanda(comandaNoua);
-    setConfirmare(comandaNoua);
-    setStarePlata("succes");
-    onGolesteCos();
+    try {
+      const comandaSalvata = onSalveazaComanda
+        ? await onSalveazaComanda(comandaNoua)
+        : comandaNoua;
+      if (!mountedRef.current) return;
+      setConfirmare(comandaSalvata || comandaNoua);
+      setStarePlata("succes");
+      onGolesteCos();
+    } catch (err) {
+      if (!mountedRef.current) return;
+      setStarePlata("editare");
+      setEroare(
+        err?.message ||
+          "Nu am putut salva comanda în cont. Verifică conexiunea și încearcă din nou."
+      );
+    }
   }
 
   if (cos.length === 0 && !confirmare && starePlata === "editare") {
@@ -199,9 +321,15 @@ export default function CheckoutPage({ cos, onGolesteCos, onSalveazaComanda }) {
           className={styles.emptyIllustration}
         />
         <h2>Nu ai produse în coș</h2>
-        <p className="info">
-          Adaugă cel puțin un produs înainte de a trimite comanda.
-        </p>
+        {eroare ? (
+          <p className="error" role="alert">
+            {eroare}
+          </p>
+        ) : (
+          <p className="info">
+            Adaugă cel puțin un produs înainte de a trimite comanda.
+          </p>
+        )}
         <Link to="/produse" className={`btn ${styles.ctaLink}`}>
           <span>Explorează anunțurile</span>
           <IconArrowRight size={15} />
@@ -313,12 +441,12 @@ export default function CheckoutPage({ cos, onGolesteCos, onSalveazaComanda }) {
                 <Phone3DInput
                   telefon={telefon}
                   onChangeTelefon={(val) => {
-                    setTelefon(val);
+                    setTelefonEdit(val);
                     if (eroare) setEroare("");
                   }}
                   nume={nume}
                   onChangeNume={(val) => {
-                    setNume(val);
+                    setNumeEdit(val);
                     if (eroare) setEroare("");
                   }}
                 />
@@ -356,12 +484,12 @@ export default function CheckoutPage({ cos, onGolesteCos, onSalveazaComanda }) {
                 <AddressMapPicker
                   oras={oras}
                   onChangeOras={(val) => {
-                    setOras(val);
+                    setOrasEdit(val);
                     if (eroare) setEroare("");
                   }}
                   adresa={adresa}
                   onChangeAdresa={(val) => {
-                    setAdresa(val);
+                    setAdresaEdit(val);
                     if (eroare) setEroare("");
                   }}
                 />
@@ -502,14 +630,23 @@ export default function CheckoutPage({ cos, onGolesteCos, onSalveazaComanda }) {
             </div>
 
             <ul className={styles.summaryList}>
-              {cos.map((item) => (
-                <li key={item.id} className={styles.summaryItem}>
-                  <span className={styles.summaryItemName}>
-                    {item.titlu} × {item.cantitate}
-                  </span>
-                  <strong>{extragePret(item) * item.cantitate} RON</strong>
-                </li>
-              ))}
+              {cos.map((item) => {
+                const subtotalItem = rotunjesteRon(
+                  extragePret(item) * item.cantitate
+                );
+                return (
+                  <li key={item.id} className={styles.summaryItem}>
+                    <span className={styles.summaryItemName}>
+                      {item.titlu} × {item.cantitate}
+                    </span>
+                    <strong>
+                      {subtotalItem > 0
+                        ? `${subtotalItem} RON`
+                        : obtinePretAfisat(item)}
+                    </strong>
+                  </li>
+                );
+              })}
             </ul>
 
             <div className={styles.totalRow}>

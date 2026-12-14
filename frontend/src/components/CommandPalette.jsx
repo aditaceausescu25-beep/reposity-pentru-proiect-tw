@@ -27,8 +27,14 @@ export default function CommandPalette({
   const { user } = useAuth();
   const inputRef = useRef(null);
   const [query, setQuery] = useState("");
-  const [produse, setProduse] = useState([]);
+  const [produseState, setProduseState] = useState({ userId: null, items: [] });
   const [indexActiv, setIndexActiv] = useState(0);
+
+  const activeUserId = user?.id ?? null;
+  const produseActive = useMemo(
+    () => (activeUserId && produseState.userId === activeUserId ? produseState.items : []),
+    [activeUserId, produseState]
+  );
 
   useEffect(() => {
     if (!deschis) return;
@@ -37,12 +43,22 @@ export default function CommandPalette({
       inputRef.current?.focus();
     }, 30);
 
+    function handleWindowKeyDown(e) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setQuery("");
+        setIndexActiv(0);
+        onInchide();
+      }
+    }
+    window.addEventListener("keydown", handleWindowKeyDown);
+
     let ignore = false;
-    if (user) {
+    if (activeUserId) {
       fetchProduse()
         .then((lista) => {
           if (!ignore && Array.isArray(lista)) {
-            setProduse(lista);
+            setProduseState({ userId: activeUserId, items: lista });
           }
         })
         .catch(() => {
@@ -53,11 +69,57 @@ export default function CommandPalette({
     return () => {
       ignore = true;
       clearTimeout(focusTimer);
+      window.removeEventListener("keydown", handleWindowKeyDown);
     };
-  }, [deschis, user]);
+  }, [deschis, activeUserId, onInchide]);
 
-  const actiuniRapide = useMemo(
-    () => [
+  const actiuniRapide = useMemo(() => {
+    const publice = [
+      {
+        id: "nav-despre",
+        tip: "actiune",
+        titlu: "Despre Târg Local",
+        subtitlu: "Economie circulară în comunitate",
+        icon: IconSparkles,
+        executa: () => navigate("/despre"),
+      },
+      {
+        id: "toggle-tema",
+        tip: "actiune",
+        titlu:
+          tema === "dark"
+            ? "Comută la tema luminoasă"
+            : "Comută la tema întunecată",
+        subtitlu: "Aspect vizual light / dark",
+        icon: tema === "dark" ? IconSun : IconMoon,
+        executa: () => onSchimbaTema(),
+      },
+    ];
+
+    if (!activeUserId) {
+      return [
+        publice[0],
+        {
+          id: "nav-login",
+          tip: "actiune",
+          titlu: "Autentificare",
+          subtitlu: "Intră în contul tău Târg Local",
+          icon: IconArrowRight,
+          executa: () => navigate("/login"),
+        },
+        {
+          id: "nav-register",
+          tip: "actiune",
+          titlu: "Cont nou",
+          subtitlu: "Creează un cont gratuit în comunitate",
+          icon: IconGrid,
+          executa: () => navigate("/register"),
+        },
+        publice[1],
+      ];
+    }
+
+    return [
       {
         id: "nav-home",
         tip: "actiune",
@@ -90,33 +152,14 @@ export default function CommandPalette({
         icon: IconPackage,
         executa: () => navigate("/cont"),
       },
-      {
-        id: "nav-despre",
-        tip: "actiune",
-        titlu: "Despre Târg Local",
-        subtitlu: "Economie circulară în comunitate",
-        icon: IconSparkles,
-        executa: () => navigate("/despre"),
-      },
-      {
-        id: "toggle-tema",
-        tip: "actiune",
-        titlu:
-          tema === "dark"
-            ? "Comută la tema luminoasă"
-            : "Comută la tema întunecată",
-        subtitlu: "Aspect vizual light / dark",
-        icon: tema === "dark" ? IconSun : IconMoon,
-        executa: () => onSchimbaTema(),
-      },
-    ],
-    [navigate, onSchimbaTema, tema]
-  );
+      ...publice,
+    ];
+  }, [activeUserId, navigate, onSchimbaTema, tema]);
 
   const rezultate = useMemo(() => {
     const q = query.trim().toLowerCase();
 
-    const produsePotrivite = produse
+    const produsePotrivite = produseActive
       .filter((p) => {
         if (!q) return true;
         return (
@@ -145,7 +188,7 @@ export default function CommandPalette({
     });
 
     return [...produsePotrivite, ...actiuniPotrivite];
-  }, [actiuniRapide, navigate, produse, query]);
+  }, [actiuniRapide, navigate, produseActive, query]);
 
   const indexSigur =
     rezultate.length === 0 ? 0 : Math.min(indexActiv, rezultate.length - 1);

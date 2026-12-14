@@ -18,6 +18,7 @@ import {
   deleteProdus,
   fetchCategorii,
   fetchProduse,
+  fetchProduseComunitate,
   updateProdus,
 } from "../api.js";
 import {
@@ -29,9 +30,13 @@ import {
 import {
   EASE_EXPO,
   ETICHETE,
+  ETICHETE_LABEL,
   calculeazaImpactEco,
+  calculeazaPretDinamic,
   detecteazaJudet,
+  extragePret,
   normalizeazaJudet,
+  urlProdus,
 } from "../constants.js";
 import styles from "./ProdusePage.module.css";
 
@@ -92,6 +97,19 @@ function formatNumeJudet(key, fallbackRaw = "") {
   return src.charAt(0).toUpperCase() + src.slice(1);
 }
 
+function normalizeazaTextCautare(text) {
+  return String(text ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
+function pretEfectivProdus(produs, acum) {
+  const pd = calculeazaPretDinamic(produs, acum);
+  return pd ? pd.pretCurent : extragePret(produs);
+}
+
 function useNumarAnimat(tinta, durata = 750) {
   const [valoare, setValoare] = useState(0);
   const startRef = useRef(0);
@@ -136,22 +154,37 @@ export default function ProdusePage({
   favorite,
   compara,
   onToggleFavorite,
+  onScoateDinFavorite,
   onToggleCompara,
+  onScoateDinCompara,
   onAdaugaInCos,
+  onScoateDinCos,
   onTrimiteMesajConversatie,
 }) {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [produse, setProduse] = useState([]);
+  const [produseMele, setProduseMele] = useState([]);
+  const [produseComunitate, setProduseComunitate] = useState([]);
+  const [scope, setScope] = useState("mele"); // "mele" | "comunitate"
+  const [comunitateIncarcata, setComunitateIncarcata] = useState(false);
+  const [loadingComunitate, setLoadingComunitate] = useState(false);
   const [categorii, setCategorii] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [modulBara, setModulBara] = useState("adauga"); // "adauga" | "cauta"
   const [termenCautare, setTermenCautare] = useState("");
   const [categorieFiltru, setCategorieFiltru] = useState("toate");
+  const [sortare, setSortare] = useState("nou");
   const [quickViewId, setQuickViewId] = useState(null);
   const [triunghiDeschis, setTriunghiDeschis] = useState(false);
-  const [acum] = useState(() => Date.now());
+  const [acum, setAcum] = useState(() => Date.now());
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setAcum(Date.now());
+    }, 60000);
+    return () => clearInterval(interval);
+  }, []);
 
   const judetParamRaw = searchParams.get("judet") ?? "";
   const judetFiltru = normalizeazaJudet(judetParamRaw);
@@ -167,7 +200,7 @@ export default function ProdusePage({
           fetchCategorii(),
         ]);
         if (!ignore) {
-          setProduse(Array.isArray(dateProduse) ? dateProduse : []);
+          setProduseMele(Array.isArray(dateProduse) ? dateProduse : []);
           setCategorii(Array.isArray(dateCategorii) ? dateCategorii : []);
         }
       } catch (err) {
@@ -184,28 +217,59 @@ export default function ProdusePage({
     };
   }, []);
 
+  const produse = scope === "comunitate" ? produseComunitate : produseMele;
+
+  async function handleChangeScope(nextScope) {
+    setScope(nextScope);
+    setError(null);
+    if (nextScope === "comunitate" && !comunitateIncarcata) {
+      setLoadingComunitate(true);
+      try {
+        const dateCom = await fetchProduseComunitate();
+        setProduseComunitate(Array.isArray(dateCom) ? dateCom : []);
+        setComunitateIncarcata(true);
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setLoadingComunitate(false);
+      }
+    }
+  }
+
   async function handleAdd(produs) {
     const creat = await createProdus(produs);
-    setProduse((prev) => [creat, ...prev]);
+    setProduseMele((prev) => [creat, ...prev]);
+    setScope("mele");
+    if (categorieFiltru !== "toate" && creat?.eticheta !== categorieFiltru) {
+      setCategorieFiltru("toate");
+    }
   }
 
   async function handleToggle(id) {
-    const produs = produse.find((p) => String(p.id) === String(id));
-    if (!produs) return;
+    const produs = produseMele.find((p) => String(p.id) === String(id));
+    if (!produs || produs.esteAlMeu === false) return;
     try {
       const actualizat = await updateProdus(id, { gata: !produs.gata });
-      setProduse((prev) =>
+      setProduseMele((prev) =>
         prev.map((p) => (String(p.id) === String(id) ? actualizat : p))
       );
+      if (actualizat.gata) {
+        onScoateDinCos?.(id);
+      }
     } catch (err) {
       setError(err.message);
     }
   }
 
   async function handleDelete(id) {
+    const produs = produseMele.find((p) => String(p.id) === String(id));
+    if (!produs || produs.esteAlMeu === false) return;
     try {
       await deleteProdus(id);
-      setProduse((prev) => prev.filter((p) => String(p.id) !== String(id)));
+      setProduseMele((prev) => prev.filter((p) => String(p.id) !== String(id)));
+      onScoateDinCos?.(id);
+      onScoateDinFavorite?.(id);
+      onScoateDinCompara?.(id);
     } catch (err) {
       setError(err.message);
     }
@@ -225,20 +289,38 @@ export default function ProdusePage({
       .map(([nume]) => nume);
   }, [produse]);
 
+  const categoriiMap = useMemo(() => {
+    const map = new Map();
+    for (const c of categorii) {
+      map.set(Number(c.id), c.nume ?? "");
+    }
+    return map;
+  }, [categorii]);
+
   const produseBaza = useMemo(() => {
-    const q = termenCautare.trim().toLowerCase();
+    const cuvinte = normalizeazaTextCautare(termenCautare)
+      .split(/\s+/)
+      .filter(Boolean);
     return produse.filter((p) => {
-      if (judetFiltru && detecteazaJudet(p.zona) !== judetFiltru) {
-        return false;
+      if (judetFiltru) {
+        const judetProdus = detecteazaJudet(p.zona);
+        if (!judetProdus || judetProdus !== judetFiltru) {
+          return false;
+        }
       }
-      if (!q) return true;
-      return (
-        (p.titlu ?? "").toLowerCase().includes(q) ||
-        (p.zona ?? "").toLowerCase().includes(q) ||
-        (p.descriere ?? "").toLowerCase().includes(q)
+      if (cuvinte.length === 0) return true;
+      const categorieText =
+        p.categorie_nume ??
+        (p.categorie_id !== null && p.categorie_id !== undefined
+          ? categoriiMap.get(Number(p.categorie_id)) ?? ""
+          : "");
+      const etichetaText = `${p.eticheta ?? ""} ${ETICHETE_LABEL[p.eticheta] ?? ""}`;
+      const haystack = normalizeazaTextCautare(
+        `${p.titlu ?? ""} ${p.descriere ?? ""} ${p.zona ?? ""} ${categorieText} ${etichetaText}`
       );
+      return cuvinte.every((cuv) => haystack.includes(cuv));
     });
-  }, [produse, termenCautare, judetFiltru]);
+  }, [produse, termenCautare, judetFiltru, categoriiMap]);
 
   const countsCategorii = useMemo(() => {
     const counts = { toate: produseBaza.length, Vanzare: 0, Schimb: 0, Donatie: 0 };
@@ -251,18 +333,54 @@ export default function ProdusePage({
   }, [produseBaza]);
 
   const produseAfisate = useMemo(() => {
-    if (categorieFiltru === "toate") return produseBaza;
-    return produseBaza.filter((p) => p.eticheta === categorieFiltru);
-  }, [produseBaza, categorieFiltru]);
+    const filtrate =
+      categorieFiltru === "toate"
+        ? [...produseBaza]
+        : produseBaza.filter((p) => p.eticheta === categorieFiltru);
+
+    if (sortare === "pret-asc") {
+      filtrate.sort(
+        (a, b) => pretEfectivProdus(a, acum) - pretEfectivProdus(b, acum)
+      );
+    } else if (sortare === "pret-desc") {
+      filtrate.sort(
+        (a, b) => pretEfectivProdus(b, acum) - pretEfectivProdus(a, acum)
+      );
+    } else {
+      filtrate.sort((a, b) => {
+        const tsA = Date.parse(a.created_at || "");
+        const tsB = Date.parse(b.created_at || "");
+        if (Number.isFinite(tsA) && Number.isFinite(tsB) && tsA !== tsB) {
+          return tsB - tsA;
+        }
+        const idA = Number(a.id);
+        const idB = Number(b.id);
+        if (Number.isFinite(idA) && Number.isFinite(idB) && idA !== idB) {
+          return idB - idA;
+        }
+        return 0;
+      });
+    }
+    return filtrate;
+  }, [produseBaza, categorieFiltru, sortare, acum]);
 
   const lanturiSchimb = useMemo(() => {
     if (categorieFiltru !== "Schimb") return [];
     return detecteazaLanturiSchimb(produse, null, 6);
   }, [produse, categorieFiltru]);
 
-  const produsQuickView = quickViewId
-    ? produse.find((p) => p.id === quickViewId) ?? null
-    : null;
+  const produsQuickView = useMemo(() => {
+    if (!quickViewId) return null;
+    const found = produse.find((p) => p.id === quickViewId);
+    if (!found) return null;
+    const pd = calculeazaPretDinamic(found, acum);
+    return pd ? { ...found, pret: pd.pretAfisat, pretNumeric: pd.pretCurent } : found;
+  }, [quickViewId, produse, acum]);
+
+  const numarAntiRisipa = useMemo(
+    () => produse.filter((p) => !p.gata && Boolean(calculeazaPretDinamic(p, acum))).length,
+    [produse, acum]
+  );
 
   const active = produse.filter((p) => !p.gata).length;
   const totalCo2Comunitate = produse.reduce(
@@ -275,12 +393,15 @@ export default function ProdusePage({
     return [
       `−${co2Animat} kg CO₂ salvați`,
       `${active} tarabe active acum`,
+      ...(numarAntiRisipa > 0
+        ? [`${numarAntiRisipa} oferte Anti-Risipă active`]
+        : []),
       "0% comision între vecini",
       "Vânzare • Schimb • Donație",
       ...orasePopulare,
       "Predare directă în cartier",
     ];
-  }, [co2Animat, active, orasePopulare]);
+  }, [co2Animat, active, numarAntiRisipa, orasePopulare]);
 
   function handleTogglePublish() {
     setModulBara((prev) => (prev === "adauga" ? "cauta" : "adauga"));
@@ -299,6 +420,7 @@ export default function ProdusePage({
   function handleResetFiltre() {
     setTermenCautare("");
     setCategorieFiltru("toate");
+    setSortare("nou");
     if (judetFiltru) {
       const next = new URLSearchParams(searchParams);
       next.delete("judet");
@@ -308,7 +430,7 @@ export default function ProdusePage({
 
   function handleOpenProdus(prod) {
     if (!prod) return;
-    navigate(`/produse/${prod.id}`);
+    navigate(urlProdus(prod, { fortaComunitate: scope === "comunitate" }));
   }
 
   return (
@@ -374,64 +496,109 @@ export default function ProdusePage({
           </button>
         </div>
 
-        {/* Rând discret de filtre: 4 categorii + chip județ din URL (?judet=...) */}
+        {/* Rând discret de filtre: Anunțurile mele | Comunitate + 4 categorii + chip județ */}
         <div className={styles.filterRow}>
-          <div
-            className={styles.categoryGroup}
-            role="group"
-            aria-label="Filtrare după categorie"
-          >
-            {CATEGORII_FILTRU.map((cat) => {
-              const isActive = categorieFiltru === cat.value;
-              const count = countsCategorii[cat.value] ?? 0;
-              return (
-                <button
-                  key={cat.value}
-                  type="button"
-                  className={
-                    isActive
-                      ? `${styles.categoryPill} ${styles.categoryPillActive}`
-                      : styles.categoryPill
-                  }
-                  onClick={() => setCategorieFiltru(cat.value)}
-                  aria-pressed={isActive}
-                >
-                  <span>{cat.label}</span>
-                  <span className={styles.categoryCount}>{count}</span>
-                </button>
-              );
-            })}
+          <div className={styles.filtersLeft}>
+            <div
+              className={styles.scopeGroup}
+              role="tablist"
+              aria-label="Sursă anunțuri"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={scope === "mele"}
+                className={
+                  scope === "mele"
+                    ? `${styles.scopePill} ${styles.scopePillActive}`
+                    : styles.scopePill
+                }
+                onClick={() => handleChangeScope("mele")}
+              >
+                Anunțurile mele
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={scope === "comunitate"}
+                className={
+                  scope === "comunitate"
+                    ? `${styles.scopePill} ${styles.scopePillActive}`
+                    : styles.scopePill
+                }
+                onClick={() => handleChangeScope("comunitate")}
+              >
+                Comunitate
+              </button>
+            </div>
+
+            <span className={styles.filterDivider} aria-hidden="true" />
+
+            <div
+              className={styles.categoryGroup}
+              role="group"
+              aria-label="Filtrare după categorie"
+            >
+              {CATEGORII_FILTRU.map((cat) => {
+                const isActive = categorieFiltru === cat.value;
+                const count = countsCategorii[cat.value] ?? 0;
+                return (
+                  <button
+                    key={cat.value}
+                    type="button"
+                    className={
+                      isActive
+                        ? `${styles.categoryPill} ${styles.categoryPillActive}`
+                        : styles.categoryPill
+                    }
+                    onClick={() => setCategorieFiltru(cat.value)}
+                    aria-pressed={isActive}
+                  >
+                    <span>{cat.label}</span>
+                    <span className={styles.categoryCount}>{count}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          {(judetFiltru ||
-            (categorieFiltru === "Schimb" && lanturiSchimb.length > 0)) && (
-            <div className={styles.activeFiltersRight}>
-              {categorieFiltru === "Schimb" && lanturiSchimb.length > 0 && (
-                <button
-                  type="button"
-                  className={styles.barterChip}
-                  onClick={() => setTriunghiDeschis(true)}
-                >
-                  <IconRecycle size={14} className={styles.barterChipIcon} />
-                  <span>Schimb în 3 ({lanturiSchimb.length})</span>
-                </button>
-              )}
+          <div className={styles.activeFiltersRight}>
+            {categorieFiltru === "Schimb" && lanturiSchimb.length > 0 && (
+              <button
+                type="button"
+                className={styles.barterChip}
+                onClick={() => setTriunghiDeschis(true)}
+              >
+                <IconRecycle size={14} className={styles.barterChipIcon} />
+                <span>Schimb în 3 ({lanturiSchimb.length})</span>
+              </button>
+            )}
 
-              {judetFiltru && (
-                <button
-                  type="button"
-                  className={styles.countyChip}
-                  onClick={handleClearJudet}
-                  aria-label={`Elimină filtrul pentru județul ${judetNumeAfisat}`}
-                  title="Elimină filtrul de județ"
-                >
-                  <IconMapPin size={13} className={styles.countyChipPin} />
-                  <span>Județ: {judetNumeAfisat}</span>
-                  <IconClose size={13} className={styles.countyChipClose} />
-                </button>
-              )}
-            </div>
-          )}
+            {judetFiltru && (
+              <button
+                type="button"
+                className={styles.countyChip}
+                onClick={handleClearJudet}
+                aria-label={`Elimină filtrul pentru județul ${judetNumeAfisat}`}
+                title="Elimină filtrul de județ"
+              >
+                <IconMapPin size={13} className={styles.countyChipPin} />
+                <span>Județ: {judetNumeAfisat}</span>
+                <IconClose size={13} className={styles.countyChipClose} />
+              </button>
+            )}
+
+            <select
+              className={styles.sortSelect}
+              value={sortare}
+              onChange={(e) => setSortare(e.target.value)}
+              aria-label="Sortează anunțurile"
+            >
+              <option value="nou">Cele mai noi</option>
+              <option value="pret-asc">Preț crescător</option>
+              <option value="pret-desc">Preț descrescător</option>
+            </select>
+          </div>
         </div>
 
         {/* Panou colapsabil: Publică anunț (păstrează data-testid="form" în ProdusForm) */}
@@ -468,10 +635,12 @@ export default function ProdusePage({
 
       {/* Scena Principală Split ~70% Tarabe 3D / ~30% Panou lateral detalii */}
       <section className={styles.resultsSection} aria-label="Tarabele Târg Local">
-        {loading && (
+        {(loading || loadingComunitate) && (
           <div className={styles.skeletonWrap} aria-busy="true">
             <p className="info" data-testid="loading">
-              Se încarcă anunțurile și tarabele 3D...
+              {loadingComunitate
+                ? "Se încarcă anunțurile din comunitate..."
+                : "Se încarcă anunțurile și tarabele 3D..."}
             </p>
             <div className={styles.skeletonStage} aria-hidden="true" />
           </div>
@@ -483,20 +652,20 @@ export default function ProdusePage({
           </p>
         )}
 
-        {!loading && (
+        {!loading && !loadingComunitate && (
           <MarketStalls3D
             produse={produseAfisate}
             favorite={favorite}
             cos={cos}
             compara={compara}
-            filterKey={`${termenCautare}|${categorieFiltru}|${judetFiltru}`}
+            filterKey={`${scope}|${termenCautare}|${categorieFiltru}|${judetFiltru}|${sortare}`}
             onOpenProdus={handleOpenProdus}
             onQuickView={(prod) => setQuickViewId(prod.id)}
             onAdaugaInCos={onAdaugaInCos}
             onToggleFavorite={onToggleFavorite}
             onToggleCompara={onToggleCompara}
-            onToggleProdus={handleToggle}
-            onDeleteProdus={handleDelete}
+            onToggleProdus={scope === "mele" ? handleToggle : undefined}
+            onDeleteProdus={scope === "mele" ? handleDelete : undefined}
             onResetFiltre={handleResetFiltre}
           />
         )}

@@ -5,6 +5,7 @@ import {
   ETICHETE_LABEL,
   calculeazaImpactEco,
   estimeazaSpecificatii3D,
+  obtinePretAfisat,
 } from "../constants.js";
 import {
   MODEL_LABELS,
@@ -150,11 +151,7 @@ export default function CompareScene3D({ produse = [] }) {
   const prefersReduced = useReducedMotion();
   const [webglAvailable] = useState(() => areSuportWebGL());
   const [webglFailed, setWebglFailed] = useState(false);
-  const [autoRotate, setAutoRotate] = useState(() => {
-    if (typeof window === "undefined") return true;
-    return !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  });
-  const [isDragging, setIsDragging] = useState(false);
+  const [autoRotate, setAutoRotate] = useState(false);
 
   const stageRef = useRef(null);
   const mountRef = useRef(null);
@@ -186,7 +183,7 @@ export default function CompareScene3D({ produse = [] }) {
       return {
         id: p.id,
         titlu: p.titlu ?? "Produs",
-        pret: p.pret ?? "-",
+        pret: obtinePretAfisat(p),
         eticheta: p.eticheta ?? "Vanzare",
         descriere: p.descriere ?? "",
         imagine: p.imagine ?? "",
@@ -233,7 +230,7 @@ export default function CompareScene3D({ produse = [] }) {
       return undefined;
     }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.shadowMap.enabled = true;
@@ -523,7 +520,8 @@ export default function CompareScene3D({ produse = [] }) {
         entry.productRig.rotation.x = m.rotX;
         entry.productRig.scale.setScalar(introScale);
         entry.productRig.position.y = entry.pivotY + introYOffset + floatY;
-        entry.pedestalGroup.rotation.y = reduced ? 0 : -elapsedTotal * 0.14;
+        entry.pedestalGroup.rotation.y =
+          reduced || !autoRotateRef.current ? 0 : -elapsedTotal * 0.14;
         if (!reduced) {
           entry.contactShadow.scale.setScalar(1 - floatY * 1.3);
         }
@@ -579,12 +577,15 @@ export default function CompareScene3D({ produse = [] }) {
 
   const handlePointerDown = useCallback((e) => {
     if (e.target.closest("button")) return;
-    e.currentTarget.setPointerCapture?.(e.pointerId);
+    try {
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    } catch {
+      // ignore pointer capture errors
+    }
     const m = motionRef.current;
     m.dragging = true;
     m.lastX = e.clientX;
     m.lastY = e.clientY;
-    setIsDragging(true);
   }, []);
 
   const handlePointerMove = useCallback((e) => {
@@ -601,22 +602,21 @@ export default function CompareScene3D({ produse = [] }) {
 
     const m = motionRef.current;
     if (!m.dragging) return;
-
-    const dx = e.clientX - m.lastX;
-    const dy = e.clientY - m.lastY;
     m.lastX = e.clientX;
     m.lastY = e.clientY;
-
-    m.targetRotY += dx * 0.0125;
-    m.targetRotX = clamp(m.targetRotX + dy * 0.008, -MAX_PITCH, MAX_PITCH);
   }, []);
 
   const finishDrag = useCallback((e) => {
     const m = motionRef.current;
     if (!m.dragging) return;
     m.dragging = false;
-    e.currentTarget.releasePointerCapture?.(e.pointerId);
-    setIsDragging(false);
+    try {
+      if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // ignore pointer capture errors
+    }
   }, []);
 
   const handleKeyDown = useCallback((e) => {
@@ -701,14 +701,11 @@ export default function CompareScene3D({ produse = [] }) {
 
       {use3D ? (
         <div
-          className={
-            isDragging
-              ? `${styles.canvasWrap} ${styles.canvasDragging}`
-              : styles.canvasWrap
-          }
+          className={styles.canvasWrap}
+          style={{ cursor: "default" }}
           tabIndex={0}
           role="application"
-          aria-label="Comparare 3D sincronizată. Trage cu mouse-ul sau folosește săgețile pentru a roti toate modelele 3D simultan."
+          aria-label="Comparare 3D side-by-side. Folosește controalele sau săgețile pentru a inspecta modelele 3D."
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={finishDrag}
@@ -718,7 +715,7 @@ export default function CompareScene3D({ produse = [] }) {
           <div className={styles.spotlight} aria-hidden="true" />
           <div ref={mountRef} className={styles.canvasMount} />
           <span className={styles.dragHint} aria-hidden="true">
-            Trage 360° pentru rotire sincronizată
+            Comparație 3D side-by-side
           </span>
         </div>
       ) : (

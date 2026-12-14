@@ -5,6 +5,8 @@ import {
   ETICHETE_LABEL,
   SPRING_SNAPPY,
   extragePret,
+  obtinePretAfisat,
+  rotunjesteRon,
 } from "../constants.js";
 import {
   IconArrowRight,
@@ -364,8 +366,10 @@ export default function Receipt3D({
   const strokeDashoffset =
     GAUGE_CIRCUMFERENCE * (1 - Math.max(0.04, ecoMetrics.progress));
 
+  const totalPretRotunjit = rotunjesteRon(totalPret);
+
   const paymentRuleText =
-    totalPret > 1
+    totalPretRotunjit > 1
       ? "Plată Card 3D sau predare directă în pasul următor"
       : "Eco-Pass 0 RON — fără plată cu cardul";
 
@@ -434,13 +438,13 @@ export default function Receipt3D({
       `----------------------------------------`,
       ...cos.map((item) => {
         const pretU = extragePret(item);
-        const sub = pretU * item.cantitate;
+        const sub = rotunjesteRon(pretU * item.cantitate);
         return `• ${item.titlu} ×${item.cantitate} — ${
-          sub > 0 ? `${sub} RON` : "GRATUIT"
+          sub > 0 ? `${sub} RON` : obtinePretAfisat(item)
         } (${extrageOrasZona(item.zona)})`;
       }),
       `----------------------------------------`,
-      `Total de plată: ${totalPret} RON (0% comision)`,
+      `Total de plată: ${totalPretRotunjit} RON (0% comision)`,
       `Impact eco: −${totalCo2} kg CO₂ (${ecoMetrics.kmEvitati} km evitați, ${ecoMetrics.apaLitri} L apă)`,
       `Zone predare: ${zoneGroups.map((z) => `${z.zona} (${z.qty})`).join(" · ")}`,
     ];
@@ -609,9 +613,9 @@ export default function Receipt3D({
                     >
                       {cos.map((item) => {
                         const pretUnitar = extragePret(item);
-                        const subtotal = pretUnitar * item.cantitate;
+                        const subtotal = rotunjesteRon(pretUnitar * item.cantitate);
                         const pretFormatat =
-                          subtotal > 0 ? `${subtotal} RON` : "GRATUIT";
+                          subtotal > 0 ? `${subtotal} RON` : obtinePretAfisat(item);
                         const isHighlighted =
                           highlightedId !== null &&
                           String(highlightedId) === String(item.id);
@@ -702,13 +706,13 @@ export default function Receipt3D({
                         </span>
                       </div>
                       <motion.strong
-                        key={`tot-${totalPret}`}
+                        key={`tot-${totalPretRotunjit}`}
                         initial={reducedMotion ? false : { scale: 0.88 }}
                         animate={{ scale: 1 }}
                         transition={SPRING_SNAPPY}
                         className={styles.totalAmount}
                       >
-                        {totalPret} RON
+                        {totalPretRotunjit} RON
                       </motion.strong>
                     </div>
 

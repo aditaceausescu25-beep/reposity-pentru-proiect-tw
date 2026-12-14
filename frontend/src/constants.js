@@ -8,7 +8,11 @@ export const ETICHETE_LABEL = Object.fromEntries(
   ETICHETE.map((e) => [e.value, e.label])
 );
 
-export function extragePret(produs) {
+export function rotunjesteRon(val) {
+  return Math.round((Number(val) || 0) * 100) / 100;
+}
+
+export function extragePretBaza(produs) {
   if (!produs) return 0;
   if (typeof produs.pretNumeric === "number" && !Number.isNaN(produs.pretNumeric)) {
     return produs.pretNumeric;
@@ -19,13 +23,30 @@ export function extragePret(produs) {
   return match ? parseFloat(match[1].replace(",", ".")) : 0;
 }
 
+export function extragePret(produs, acum = Date.now()) {
+  if (!produs) return 0;
+  const pd = calculeazaPretDinamic(produs, acum);
+  if (pd) return pd.pretCurent;
+  return extragePretBaza(produs);
+}
+
+export function obtinePretAfisat(produs, acum = Date.now()) {
+  if (!produs) return "Gratuit";
+  const pd = calculeazaPretDinamic(produs, acum);
+  if (pd) return pd.pretAfisat;
+  return produs.pret || (extragePretBaza(produs) > 0 ? `${extragePretBaza(produs)} RON` : "Gratuit");
+}
+
 export function calculeazaImpactEco(produs) {
-  const text = `${produs?.titlu ?? ""} ${produs?.descriere ?? ""}`.toLowerCase();
+  const text = `${produs?.titlu ?? ""} ${produs?.descriere ?? ""}`
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
   if (/biciclet|trotinet|scuter/.test(text)) return { co2Kg: 38, categorie: "Mobilitate" };
   if (/monitor|laptop|pc|telefon|tablet|tv|televizor|imprimant/.test(text)) {
     return { co2Kg: 46, categorie: "Electronice" };
   }
-  if (/aspirator|cuptor|frigider|masin|electrocasnic|expresor/.test(text)) {
+  if (/aspirator|cuptor|frigider|masin|electrocasnic|expresor|espressor/.test(text)) {
     return { co2Kg: 32, categorie: "Electrocasnice" };
   }
   if (/scaun|masa|birou|dulap|canapea|pat|mobil/.test(text)) {
@@ -44,30 +65,47 @@ export function calculeazaImpactEco(produs) {
 }
 
 export function obtineGalerie(produs) {
-  if (Array.isArray(produs?.imagini) && produs.imagini.length > 0) {
-    return produs.imagini.map((url, idx) => ({
+  const unice = [];
+  const principala =
+    typeof produs?.imagine === "string" ? produs.imagine.trim() : "";
+  if (principala) {
+    unice.push(principala);
+  }
+  if (Array.isArray(produs?.imagini)) {
+    for (const raw of produs.imagini) {
+      const url = typeof raw === "string" ? raw.trim() : "";
+      if (url && !unice.includes(url) && unice.length < 4) {
+        unice.push(url);
+      }
+    }
+  }
+
+  if (unice.length > 1) {
+    return unice.map((url, idx) => ({
       url,
-      label: `Foto ${idx + 1}`,
+      label: idx === 0 ? "Fotografie principală" : `Fotografia ${idx + 1}`,
       position: "center center",
       scale: 1,
     }));
   }
-  if (!produs?.imagine) return [];
+
+  const singura = unice[0];
+  if (!singura) return [];
   return [
     {
-      url: produs.imagine,
+      url: singura,
       label: "Vedere completă",
       position: "center center",
       scale: 1,
     },
     {
-      url: produs.imagine,
+      url: singura,
       label: "Detaliu prim-plan",
       position: "30% 42%",
       scale: 1.4,
     },
     {
-      url: produs.imagine,
+      url: singura,
       label: "Textură & finisaj",
       position: "72% 58%",
       scale: 1.5,
@@ -135,25 +173,26 @@ const REGULI_JUDETE = [
   {
     key: "bucuresti",
     match:
-      /bucure|bucharest|sector\s*[1-6]|dristor|titan|militari|drumul taberei|berceni|crangasi|obor|pipera|cotroceni|tineretului|vitan|colentina|rahova/i,
+      /bucure|bucharest|sector\s*[1-6]|dristor|titan|militari|drumul taberei|berceni|crangasi|\bobor\b|pipera|cotroceni|tineretului|vitan|colentina|rahova/i,
   },
   {
     key: "ilfov",
-    match: /ilfov|otopeni|voluntari|popesti|chiajna|pantelimon|bragadiru|buftea/i,
+    match: /\bilfov\b|otopeni|voluntari|popesti|chiajna|pantelimon|bragadiru|buftea/i,
   },
-  { key: "cluj", match: /cluj|turda|dej|floresti/i },
-  { key: "timis", match: /timis|lugoj/i },
+  { key: "cluj", match: /\bcluj\b|\bturda\b|\bdej\b|floresti/i },
+  { key: "timis", match: /\btimis\b|timisoara|\blugoj\b/i },
   { key: "brasov", match: /brasov|fagaras|sacele|rasnov|predeal/i },
-  { key: "iasi", match: /iasi|pascani/i },
+  { key: "iasi", match: /\biasi\b|pascani/i },
   { key: "constanta", match: /constanta|mangalia|medgidia|navodari|mamaia/i },
-  { key: "dolj", match: /dolj|craiova|bailesti|calafat/i },
-  { key: "bihor", match: /bihor|oradea|beius|salonta/i },
-  { key: "sibiu", match: /sibiu|medias/i },
+  { key: "dolj", match: /\bdolj\b|craiova|bailesti|calafat/i },
+  { key: "bihor", match: /\bbihor\b|oradea|beius|salonta/i },
+  { key: "sibiu", match: /\bsibiu\b|\bmedia[sș]\b/i },
   { key: "prahova", match: /prahova|ploiesti|campina|sinaia|busteni/i },
+  { key: "suceava", match: /suceava|radauti|falticeni|campulung moldovenesc/i },
   { key: "arges", match: /arges|pitesti|curtea de arges|campulung|mioveni/i },
-  { key: "arad", match: /arad/i },
-  { key: "alba", match: /alba|sebes|aiud|blaj/i },
-  { key: "bacau", match: /bacau|onesti|moinesti/i },
+  { key: "arad", match: /\barad\b/i },
+  { key: "alba", match: /\balba\b|\bsebes\b|\baiud\b|\bblaj\b/i },
+  { key: "bacau", match: /\bbacau\b|onesti|moinesti/i },
   { key: "bistritanasaud", match: /bistrita|nasaud/i },
   { key: "botosani", match: /botosani|dorohoi/i },
   { key: "braila", match: /braila/i },
@@ -164,37 +203,41 @@ const REGULI_JUDETE = [
   { key: "dambovita", match: /dambovita|targoviste|moreni/i },
   { key: "galati", match: /galati|tecuci/i },
   { key: "giurgiu", match: /giurgiu/i },
-  { key: "gorj", match: /gorj|targu jiu/i },
+  { key: "gorj", match: /\bgorj\b|targu jiu/i },
   { key: "harghita", match: /harghita|miercurea ciuc|odorheiu/i },
-  { key: "hunedoara", match: /hunedoara|deva|petrosani/i },
+  { key: "hunedoara", match: /hunedoara|\bdeva\b|petrosani/i },
   { key: "ialomita", match: /ialomita|slobozia|urziceni/i },
   { key: "maramures", match: /maramures|baia mare|sighet/i },
   { key: "mehedinti", match: /mehedinti|drobeta|turnu severin/i },
-  { key: "mures", match: /mures|sighisoara|reghin/i },
-  { key: "neamt", match: /neamt|piatra neamt|roman/i },
-  { key: "olt", match: /olt|slatina|caracal/i },
-  { key: "salaj", match: /salaj|zalau/i },
-  { key: "satumare", match: /satu mare|carei/i },
-  { key: "suceava", match: /suceava|radauti|falticeni|campulung moldovenesc/i },
+  { key: "mures", match: /\bmures\b|sighisoara|reghin/i },
+  { key: "neamt", match: /\bneamt\b|piatra neamt|\broman\b/i },
+  { key: "olt", match: /\bolt\b|slatina|caracal/i },
+  { key: "salaj", match: /\bsalaj\b|\bzalau\b/i },
+  { key: "satumare", match: /satu mare|\bcarei\b/i },
   { key: "teleorman", match: /teleorman|alexandria|rosiori|turnu magurele/i },
-  { key: "tulcea", match: /tulcea|macin|sulina/i },
+  { key: "tulcea", match: /tulcea|\bmacin\b|sulina/i },
   { key: "valcea", match: /valcea|dragasani|calimanesti/i },
-  { key: "vaslui", match: /vaslui|barlad|husi/i },
-  { key: "vrancea", match: /vrancea|focsani|adjud/i },
+  { key: "vaslui", match: /vaslui|\bbarlad\b|\bhusi\b/i },
+  { key: "vrancea", match: /vrancea|focsani|\badjud\b/i },
 ];
 
 export function detecteazaJudet(zona) {
   const faraDiacritice = String(zona ?? "")
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim();
+  if (!faraDiacritice) return null;
 
   const gasit = REGULI_JUDETE.find((r) => r.match.test(faraDiacritice));
-  return gasit ? gasit.key : "bucuresti";
+  return gasit ? gasit.key : null;
 }
 
-export function formatTimpRamas(expiraLa, acum) {
+export function formatTimpRamas(expiraLa, acum = Date.now()) {
   if (!expiraLa) return "";
-  const diff = expiraLa - acum;
+  const expiraMs =
+    typeof expiraLa === "number" ? expiraLa : Date.parse(expiraLa);
+  if (!Number.isFinite(expiraMs)) return "";
+  const diff = expiraMs - acum;
   if (diff <= 0) return "";
   const ore = Math.floor(diff / (1000 * 60 * 60));
   const minute = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
@@ -293,4 +336,56 @@ export function estimeazaSpecificatii3D(produs) {
     return { greutate: "0,65 kg", dimensiuni: "24 × 17 × 2,4 cm", material: "Hârtie & copertă mată", stare: "Completă" };
   }
   return { greutate: "2,5 kg", dimensiuni: "38 × 28 × 24 cm", material: "Finisaj reutilizat", stare: "Verificat local" };
+}
+
+export function calculeazaPretDinamic(produs, acum = Date.now()) {
+  const pd = produs?.pretDinamic;
+  if (!pd || !pd.activ) return null;
+  if (produs?.eticheta && produs.eticheta !== "Vanzare") return null;
+  const pretInitial =
+    Number.isFinite(Number(pd.pretInitial)) && Number(pd.pretInitial) > 0
+      ? Number(pd.pretInitial)
+      : extragePretBaza(produs);
+  if (pretInitial <= 0) return null;
+
+  const intervalZile = Math.min(30, Math.max(3, Math.round(Number(pd.intervalZile) || 7)));
+  const procentScadere = Math.min(50, Math.max(5, Math.round(Number(pd.procentScadere) || 10)));
+  const startMs = Date.parse(pd.startLa || produs?.created_at || "") || acum;
+  const zileTrecute = Math.max(0, Math.floor((acum - startMs) / 86400000));
+  const trepte = Math.floor(zileTrecute / intervalZile);
+  const devineDonatie = Boolean(pd.devineDonatie);
+
+  const factor = Math.pow(1 - procentScadere / 100, trepte);
+  const calculat = Math.round(pretInitial * factor);
+  const esteDonatieAcum = devineDonatie && (trepte >= 3 || calculat <= 1);
+  const pretCurent = esteDonatieAcum ? 0 : rotunjesteRon(Math.max(1, calculat));
+  const zilePanaLaUrmatoareaScadere = intervalZile - (zileTrecute % intervalZile);
+  const procentReducereTotal =
+    pretCurent < pretInitial
+      ? Math.min(100, Math.max(1, Math.round((1 - pretCurent / pretInitial) * 100)))
+      : 0;
+
+  return {
+    activ: true,
+    pretInitial: rotunjesteRon(pretInitial),
+    pretCurent,
+    pretAfisat: esteDonatieAcum ? "Gratuit" : `${pretCurent} RON`,
+    trepte,
+    procentScadere,
+    procentReducereTotal,
+    intervalZile,
+    devineDonatie,
+    esteDonatieAcum,
+    zilePanaLaUrmatoareaScadere,
+    areReducere: pretCurent < pretInitial,
+  };
+}
+
+export function urlProdus(produsSauId, { hash = "", fortaComunitate = false } = {}) {
+  const esteObiect = produsSauId && typeof produsSauId === "object";
+  const id = esteObiect ? produsSauId.id : produsSauId;
+  const esteComunitate =
+    fortaComunitate || (esteObiect && produsSauId.esteAlMeu === false);
+  const qs = esteComunitate ? "?sursa=comunitate" : "";
+  return `/produse/${id}${qs}${hash}`;
 }

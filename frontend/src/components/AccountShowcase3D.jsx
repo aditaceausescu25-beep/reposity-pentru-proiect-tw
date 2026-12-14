@@ -9,6 +9,7 @@ import {
   ETICHETE_LABEL,
   calculeazaImpactEco,
   estimeazaSpecificatii3D,
+  obtinePretAfisat,
 } from "../constants.js";
 import { createProductMesh3D } from "../three/productModels.js";
 import {
@@ -465,7 +466,7 @@ function createPlaqueTexture(produs) {
     ctx.fillText(shortTitle, 16, 40);
 
     // Preț
-    const pretText = String(produs?.pret ?? "Disponibil").slice(0, 18);
+    const pretText = String(obtinePretAfisat(produs) || "Disponibil").slice(0, 18);
     ctx.fillStyle = produs?.gata ? "#a39b91" : "#d4ae6a";
     ctx.font = '700 18px "Plus Jakarta Sans", system-ui, -apple-system, sans-serif';
     ctx.fillText(pretText, 16, 70);
@@ -1138,7 +1139,6 @@ export default function AccountShowcase3D({
     let pointerDownX = 0;
     let pointerDownY = 0;
     let lastX = 0;
-    let lastY = 0;
     let totalDragDist = 0;
     let downHitSlotIdx = -1;
 
@@ -1170,32 +1170,25 @@ export default function AccountShowcase3D({
       pointerDownX = e.clientX;
       pointerDownY = e.clientY;
       lastX = e.clientX;
-      lastY = e.clientY;
       totalDragDist = 0;
       downHitSlotIdx = raycastSlot(e.clientX, e.clientY);
-      canvasEl.setPointerCapture?.(e.pointerId);
+      try {
+        canvasEl.setPointerCapture?.(e.pointerId);
+      } catch {
+        // ignore pointer capture errors
+      }
     }
 
     function onPointerMove(e) {
       if (isDragging) {
         const dx = e.clientX - lastX;
-        const dy = e.clientY - lastY;
         lastX = e.clientX;
-        lastY = e.clientY;
         totalDragDist = Math.hypot(
           e.clientX - pointerDownX,
           e.clientY - pointerDownY
         );
 
-        if (ctx.focusedSlotIdx >= 0) {
-          // Modul Zoom: rotire liberă 360° pe Y și ușor pe X (±0.55 rad)
-          ctx.userDraggedFocused = true;
-          ctx.focusTargetRotY += dx * 0.011;
-          ctx.focusTargetRotX = Math.max(
-            -0.55,
-            Math.min(0.55, ctx.focusTargetRotX + dy * 0.008)
-          );
-        } else {
+        if (ctx.focusedSlotIdx < 0) {
           // Modul Overview: înclinare fină orizontală a camerei (±0.65 rad)
           ctx.targetOverviewAngle = Math.max(
             -0.65,
@@ -1215,7 +1208,7 @@ export default function AccountShowcase3D({
         ctx.hoveredSlotIdx = hitIdx;
         if (ctx.focusedSlotIdx >= 0) {
           canvasEl.style.cursor =
-            hitIdx === ctx.focusedSlotIdx ? "grab" : "pointer";
+            hitIdx === ctx.focusedSlotIdx ? "default" : "pointer";
         } else {
           canvasEl.style.cursor = hitIdx >= 0 ? "pointer" : "grab";
           if (hitIdx >= 0 && ctx.slotEntries[hitIdx]) {
@@ -1230,7 +1223,13 @@ export default function AccountShowcase3D({
     function onPointerUp(e) {
       if (!isDragging) return;
       isDragging = false;
-      canvasEl.releasePointerCapture?.(e.pointerId);
+      try {
+        if (canvasEl.hasPointerCapture?.(e.pointerId)) {
+          canvasEl.releasePointerCapture(e.pointerId);
+        }
+      } catch {
+        // ignore pointer capture errors
+      }
 
       // Click curat (nu drag)
       if (totalDragDist < 7) {
@@ -1417,17 +1416,13 @@ export default function AccountShowcase3D({
         }
 
         if (isThisZoomed) {
-          if (!isDragging && !ctx.userDraggedFocused && !reduced) {
-            ctx.focusTargetRotY += dt * 0.24;
-          }
           ctx.focusRotY += (ctx.focusTargetRotY - ctx.focusRotY) * itemAlpha;
           ctx.focusRotX += (ctx.focusTargetRotX - ctx.focusRotX) * itemAlpha;
           entry.rotatePivot.rotation.y = ctx.focusRotY;
           entry.rotatePivot.rotation.x = ctx.focusRotX;
         } else {
-          // Revine elegant la prezentarea de galerie în overview
-          const idleTargetY =
-            entry.baseRotY + (isThisHovered && !reduced ? 0.24 : 0);
+          // Revine elegant la prezentarea de galerie în overview (fără rotație la hover)
+          const idleTargetY = entry.baseRotY;
           entry.rotatePivot.rotation.y +=
             (idleTargetY - entry.rotatePivot.rotation.y) * (itemAlpha * 0.7);
           entry.rotatePivot.rotation.x +=
@@ -1502,12 +1497,15 @@ export default function AccountShowcase3D({
       // Estompare subtilă pentru produsele marcate `gata` (păstrând texturile shared intacte)
       if (produs?.gata) {
         const mutedTone = new THREE.Color(0x6d665d);
+        const visitedMats = new Set();
         productMesh.traverse((node) => {
           if (node.isMesh && node.material) {
             const mats = Array.isArray(node.material)
               ? node.material
               : [node.material];
             for (const m of mats) {
+              if (!m || visitedMats.has(m)) continue;
+              visitedMats.add(m);
               if (m.color && typeof m.color.lerp === "function") {
                 m.color.lerp(mutedTone, 0.28);
               }
@@ -1805,7 +1803,9 @@ export default function AccountShowcase3D({
 
                   <div className={styles.fallbackHead}>
                     <h3 className={styles.fallbackTitle}>{prod.titlu}</h3>
-                    <span className={styles.fallbackPrice}>{prod.pret}</span>
+                    <span className={styles.fallbackPrice}>
+                      {obtinePretAfisat(prod)}
+                    </span>
                   </div>
 
                   <div className={styles.fallbackSpecs}>
@@ -1906,7 +1906,7 @@ export default function AccountShowcase3D({
               <span className={styles.hintChip}>
                 <span className={styles.hintDot} />
                 {focusedProd
-                  ? "Trage pentru rotire 360° · Esc pentru înapoi"
+                  ? "Mod inspecție · Esc pentru înapoi"
                   : "Trage orizontal pentru perspectivă · Click pe un obiect"}
               </span>
 
@@ -1934,7 +1934,9 @@ export default function AccountShowcase3D({
                   transition={{ duration: 0.2, ease: EASE_EXPO }}
                 >
                   <span className={styles.hoverTitle}>{hoveredProd.titlu}</span>
-                  <span className={styles.hoverPrice}>{hoveredProd.pret}</span>
+                  <span className={styles.hoverPrice}>
+                    {obtinePretAfisat(hoveredProd)}
+                  </span>
                   <span className={styles.hoverCta}>Click pentru inspecție</span>
                 </motion.div>
               )}
@@ -1971,7 +1973,7 @@ export default function AccountShowcase3D({
                     <div className={styles.zoomTitleRow}>
                       <h3 className={styles.zoomTitle}>{focusedProd.titlu}</h3>
                       <span className={styles.zoomPrice}>
-                        {focusedProd.pret}
+                        {obtinePretAfisat(focusedProd)}
                       </span>
                     </div>
                   </div>

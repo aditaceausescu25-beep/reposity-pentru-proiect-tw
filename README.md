@@ -17,29 +17,36 @@ Aplicație web full-stack (React + Vite + Three.js, Express 5, MariaDB în Docke
 - [x] Etapa 9: backend propriu cu Node.js și Express (`backend/`)
 - [x] Etapa 10: persistență MariaDB în Docker și CRUD complet
 - [x] Etapa 11: autentificare cu JWT, parole bcrypt și separarea datelor pe utilizator
-- [ ] Etapa 12: orchestrare completă cu Docker Compose
+- [x] Etapa 12: containerizare completă cu Docker Compose
+- [ ] Etapa 13: prezentare finală
 
 ---
 
 ## Cum rulezi aplicația (How to run)
 
-### 1. Baza de date MariaDB (Docker Compose)
+### Varianta recomandată — Docker Compose (Etapa 12, o singură comandă)
 ```bash
 cp .env.example .env
-docker compose up -d
+docker compose up --build
 ```
-*(Resetare la datele inițiale din `database/schema.sql`: `docker compose down -v && docker compose up -d`.)*
+- **Aplicație (Nginx):** `http://localhost:8080`
+- **API (Express 5):** `http://localhost:3001` (verificare: `http://localhost:3001/health`)
+- *(Oprire păstrând datele: `docker compose down` · Resetare completă la `database/schema.sql`: `docker compose down -v && docker compose up --build`.)*
 
-### 2. Backend (Express 5 — port `3001`)
+### Dezvoltare locală (hot-reload pe Vite `5173`)
+1. **Baza de date MariaDB:** necesită portul `3306` publicat (decomentează `ports` la `db` în `docker-compose.yml`), apoi:
+```bash
+cp .env.example .env
+docker compose up -d db
+```
+2. **Backend (Express 5 — port `3001`):**
 ```bash
 cd backend
 cp .env.example .env
 npm install
 npm run dev
 ```
-*(Pentru pornire fără watch: `npm start`. Verificare rapidă: `http://localhost:3001/health`.)*
-
-### 3. Frontend (React + Vite — port `5173`)
+3. **Frontend (React + Vite — port `5173`):**
 ```bash
 cd frontend
 npm install
@@ -241,8 +248,42 @@ curl -s -w ' -> %{http_code}\n' -X DELETE -H "Authorization: Bearer $TOKEN" http
 | S11-R2 | Login greșit întoarce `401` cu același mesaj pentru email inexistent și parolă greșită | [backend/src/routes/auth.js](backend/src/routes/auth.js) | testează parolă greșită și email inexistent |
 | S11-R3 | Ruta protejată `/produse` întoarce `401` fără token sau cu token invalid | [backend/src/app.js](backend/src/app.js), [backend/src/middleware/auth.js](backend/src/middleware/auth.js) | `curl http://localhost:3001/produse` |
 | S11-R4 | Doi utilizatori văd liste complet separate | [backend/src/routes/produse.js](backend/src/routes/produse.js) (`req.user.id`) | autentificare ca Ana, apoi ca Bogdan |
-| S11-R5 | Produsul altui utilizator întoarce `404` la citire, modificare și ștergere | [backend/src/routes/produse.js](backend/src/routes/produse.js) (`loadProdus`) | `curl` cu token-ul Anei pe produsul `9` al lui Bogdan |
+| S11-R5 | Produsul altui utilizator întoarce `404` la citire, modificare și ștergere | [backend/src/routes/produse.js](backend/src/routes/produse.js) (`loadProdusPropriu`) | `curl` cu token-ul Anei pe produsul `9` al lui Bogdan |
 | S11-R6 | `user_id` provine exclusiv din `req.user.id` | [backend/src/routes/produse.js](backend/src/routes/produse.js), [backend/src/validation.js](backend/src/validation.js) | verificare lipsă `DEMO_USER_ID` și `req.body.user_id` |
 | S11-R7 | Refresh păstrează sesiunea (`/auth/me`), iar butonul `Ieșire` (`logout`) o închide | [AuthContext.jsx](frontend/src/auth/AuthContext.jsx), [LoginPage.jsx](frontend/src/pages/LoginPage.jsx), [Layout.jsx](frontend/src/components/Layout.jsx) | login pe `/login`, refresh, apoi click *Ieșire* |
 | S11-R8 | Secțiunea Etapa 11 în README + jurnalul AI | `README.md`, [ai-log/etapa-11.md](ai-log/etapa-11.md) | citire fișiere |
 | S11-R9 | Commit-ul „Stage 11” publicat | istoric git | `git log` |
+
+---
+
+## Stage 12: Docker Compose (Etapa 12)
+Întreaga aplicație rulează printr-o singură comandă cu Docker Compose (`db` **MariaDB 11.4**, `backend` **Express 5**, `frontend` **Nginx** care servește build-ul static React/Vite):
+
+```bash
+cp .env.example .env
+docker compose up --build      # construiește imaginile și pornește toate cele 3 servicii
+docker compose up -d           # pornire în fundal, fără rebuild
+docker compose down            # oprește containerele păstrând datele din volumul db_data
+docker compose down -v         # resetare completă a bazei de date la database/schema.sql
+```
+
+**App:** `http://localhost:8080` · **API:** `http://localhost:3001`
+
+### Detalii tehnice Etapa 12
+- **Backend pregătit pentru container (`backend/src/server.js`, `backend/Dockerfile`):** verifică `JWT_SECRET` (≥ 32 caractere), reîncearcă conectarea la MariaDB prin `asteaptaDb(10, 3000)` și aplică migrările idempotente (`ensureSchemaUpToDate()`), rulând sub utilizatorul non-root `node` pe `node:22-alpine`.
+- **Frontend multi-stage (`frontend/Dockerfile`, `frontend/nginx.conf`):** construiește bundle-ul cu `node:22-alpine` primind `VITE_API_URL=http://localhost:3001` ca `ARG` de build (adresa văzută de browser), apoi servește fișierele statice din `nginx:1.27-alpine` cu regula `try_files $uri $uri/ /index.html` (refresh fără `404` pe orice rută React Router) și cache `immutable` pe `/assets/`.
+- **Orchestrare (`docker-compose.yml`, `.env.example`):** `backend` pornește după ce `db` devine `healthy` (`condition: service_healthy`), folosește `DB_HOST=db` în rețeaua internă și `CORS_ORIGIN=http://localhost:8080`, iar secretele (`DB_ROOT_PASSWORD`, `DB_PASSWORD`, `JWT_SECRET`) folosesc `${VAR:?...}` pentru a refuza pornirea cu configurații incomplete.
+- **Funcționalități circulare incluse în aplicație:** conversații izolate per cont & chat P2P (`backend/src/routes/conversatii.js`), profil/favorite/comenzi/notificări în MariaDB (`cont.js`, `notificari.js`), catalog comunitar (`GET /produse/comunitate`, `GET /produse/comunitate/:id`) păstrând `GET/PATCH/DELETE /produse/:id` strict pe proprietar (`404` pentru alt utilizator), negociere oferte, *Safe Midpoint* (`Leaflet`), *Preț Dinamic Anti-Risipă*, *Pașaport Circular + QR SVG* și *Scară 1:1* pe modelul 3D.
+
+### Tabel de verificare — Etapa 12
+
+| ID | Cerință (Requirement) | Unde (Permalink) | Cum se verifică |
+|---|---|---|---|
+| S12-R1 | Pe o clonă curată, `docker compose up --build` pornește toate cele trei servicii | [docker-compose.yml](docker-compose.yml), [backend/Dockerfile](backend/Dockerfile), [frontend/Dockerfile](frontend/Dockerfile) | clone, `cp .env.example .env`, `docker compose up --build` |
+| S12-R2 | Aplicația se deschide pe portul `8080`, iar autentificarea funcționează | [docker-compose.yml](docker-compose.yml#L41-L65) (`CORS_ORIGIN`, `VITE_API_URL`) | deschide `http://localhost:8080` și autentifică-te pe `/login` |
+| S12-R3 | Reîncărcarea unei pagini de detaliu nu dă `404` | [frontend/nginx.conf](frontend/nginx.conf#L33-L35) (`try_files`) | refresh pe `http://localhost:8080/produse/1` |
+| S12-R4 | Datele rămân după `docker compose down` urmat de `up` | [docker-compose.yml](docker-compose.yml#L18-L22) (`db_data`) | adaugă element, `down`, `up -d`, verifică persistența |
+| S12-R5 | În repository există `.env.example`, dar nu și `.env` | [.env.example](.env.example), [.gitignore](.gitignore) | verifică lista fișierelor din repository |
+| S12-R6 | `package-lock.json` este publicat pe GitHub pentru ambele proiecte | [backend/package-lock.json](backend/package-lock.json), [frontend/package-lock.json](frontend/package-lock.json) | verifică lista fișierelor din repository |
+| S12-R7 | Secțiunea Etapa 12 în README + jurnalul AI completat | [README.md](README.md), [ai-log/etapa-12.md](ai-log/etapa-12.md) | citire fișiere |
+| S12-R8 | Commit-ul „Stage 12” publicat pe GitHub | istoric git | `git log` |

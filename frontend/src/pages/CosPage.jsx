@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { fetchProduse } from "../api.js";
+import { fetchProduse, fetchProduseComunitate } from "../api.js";
 import {
   EASE_EXPO,
   ETICHETE_LABEL,
   SPRING_SNAPPY,
   calculeazaImpactEco,
   extragePret,
+  obtinePretAfisat,
+  rotunjesteRon,
+  urlProdus,
 } from "../constants.js";
 import {
   IconArrowLeft,
@@ -64,12 +67,20 @@ export default function CosPage({
       if (!anulat) setSeIncarcaSugestii(true);
     }, 0);
 
-    fetchProduse()
-      .then((lista) => {
-        if (anulat) return;
-        const disponibile = Array.isArray(lista)
-          ? lista.filter((p) => !p.gata)
+    fetchProduseComunitate()
+      .catch(() => [])
+      .then(async (listaComunitate) => {
+        const disponibileCom = Array.isArray(listaComunitate)
+          ? listaComunitate.filter((p) => !p.gata)
           : [];
+        if (disponibileCom.length > 0) return disponibileCom;
+        const listaProprie = await fetchProduse();
+        return Array.isArray(listaProprie)
+          ? listaProprie.filter((p) => !p.gata)
+          : [];
+      })
+      .then((disponibile) => {
+        if (anulat) return;
         setSugestii(disponibile.slice(0, 4));
         setSeIncarcaSugestii(false);
       })
@@ -91,7 +102,10 @@ export default function CosPage({
   );
 
   const totalPret = useMemo(
-    () => cos.reduce((sum, item) => sum + extragePret(item) * item.cantitate, 0),
+    () =>
+      rotunjesteRon(
+        cos.reduce((sum, item) => sum + extragePret(item) * item.cantitate, 0)
+      ),
     [cos]
   );
 
@@ -208,8 +222,8 @@ export default function CosPage({
               <ul className={styles.items}>
                 <AnimatePresence initial={false}>
                   {cos.map((item) => {
-                    const pretUnitar = extragePret(item);
-                    const subtotal = pretUnitar * item.cantitate;
+                    const pretUnitar = rotunjesteRon(extragePret(item));
+                    const subtotal = rotunjesteRon(pretUnitar * item.cantitate);
                     const ecoItem = calculeazaImpactEco(item);
                     const itemCo2 = ecoItem.co2Kg * item.cantitate;
                     const isHighlighted =
@@ -247,7 +261,7 @@ export default function CosPage({
                         }}
                       >
                         <Link
-                          to={`/produse/${item.id}`}
+                          to={urlProdus(item)}
                           className={styles.thumbLink}
                         >
                           {item.imagine ? (
@@ -279,7 +293,7 @@ export default function CosPage({
                           </div>
 
                           <Link
-                            to={`/produse/${item.id}`}
+                            to={urlProdus(item)}
                             className={styles.itemTitle}
                           >
                             {item.titlu}
@@ -306,7 +320,7 @@ export default function CosPage({
                               <strong className={styles.itemSubtotal}>
                                 {subtotal > 0
                                   ? `${subtotal} RON`
-                                  : item.pret ?? "Gratuit"}
+                                  : obtinePretAfisat(item)}
                               </strong>
                             )}
                           </div>
@@ -487,7 +501,7 @@ export default function CosPage({
                 return (
                   <li key={prod.id} className={styles.suggestionCard}>
                     <Link
-                      to={`/produse/${prod.id}`}
+                      to={urlProdus(prod)}
                       className={styles.suggestionThumbWrap}
                     >
                       {prod.imagine && (
@@ -509,7 +523,7 @@ export default function CosPage({
 
                     <div className={styles.suggestionBody}>
                       <Link
-                        to={`/produse/${prod.id}`}
+                        to={urlProdus(prod)}
                         className={styles.suggestionTitle}
                       >
                         {prod.titlu}
@@ -526,7 +540,7 @@ export default function CosPage({
                       </div>
                       <div className={styles.suggestionFooter}>
                         <strong className={styles.suggestionPrice}>
-                          {prod.pret ?? "Gratuit"}
+                          {obtinePretAfisat(prod)}
                         </strong>
                         <button
                           type="button"

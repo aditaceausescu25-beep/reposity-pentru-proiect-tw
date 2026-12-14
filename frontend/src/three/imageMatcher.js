@@ -217,7 +217,10 @@ function setCache(url, value) {
   } else if (ANALYSIS_CACHE.size >= MAX_CACHE_ENTRIES) {
     const oldestKey = ANALYSIS_CACHE.keys().next().value;
     if (oldestKey !== undefined) {
+      const evicted = ANALYSIS_CACHE.get(oldestKey);
       ANALYSIS_CACHE.delete(oldestKey);
+      evicted?.photoTexture?.dispose();
+      evicted?.bumpTexture?.dispose();
     }
   }
   ANALYSIS_CACHE.set(url, value);
@@ -1011,13 +1014,13 @@ function buildSculptedVolumeMesh(match) {
   return holder;
 }
 
-function disposeTransientGroup(group) {
+function disposeTransientGroup(group, protectedMats = null) {
   group.traverse((node) => {
     if (node.geometry) node.geometry.dispose();
     if (node.material) {
       const mats = Array.isArray(node.material) ? node.material : [node.material];
       for (const m of mats) {
-        if (!m) continue;
+        if (!m || protectedMats?.has(m)) continue;
         for (const key of ["map", "bumpMap", "roughnessMap", "metalnessMap", "emissiveMap"]) {
           if (m[key] && !m[key].userData?.shared) {
             m[key].dispose();
@@ -1242,7 +1245,9 @@ export function analyzeProductImage(url) {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
-      setCache(cleanUrl, result);
+      if (!result?.timedOut && !result?.loadError) {
+        setCache(cleanUrl, result);
+      }
       INFLIGHT_PROMISES.delete(cleanUrl);
       resolve(result);
     };
@@ -1305,11 +1310,21 @@ function applyMatchToMaterials(root, match) {
     if (slotNode && slotNode.userData.sculptedUrl !== (match.imageUrl || "ready")) {
       const sculpted = buildSculptedVolumeMesh(match);
       if (sculpted) {
-        // Eliminăm curat placa dreptunghiulară provizorie din slot
+        // Eliminăm curat placa dreptunghiulară provizorie din slot (protejând materialele folosite de piedestalul permanent)
+        const slotNodes = new Set();
+        slotNode.traverse((n) => slotNodes.add(n));
+        const protectedMats = new Set();
+        root.traverse((n) => {
+          if (slotNodes.has(n) || !n.material) return;
+          const mats = Array.isArray(n.material) ? n.material : [n.material];
+          for (const m of mats) {
+            if (m) protectedMats.add(m);
+          }
+        });
         const oldChildren = [...slotNode.children];
         for (const child of oldChildren) {
           slotNode.remove(child);
-          disposeTransientGroup(child);
+          disposeTransientGroup(child, protectedMats);
         }
         const pedestalTopY = slotNode.userData.pedestalTopY ?? -0.678;
         sculpted.position.set(0, pedestalTopY, 0.02);

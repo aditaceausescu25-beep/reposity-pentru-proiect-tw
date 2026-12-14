@@ -1,7 +1,9 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { EASE_EXPO } from "../constants.js";
+import { EASE_EXPO, urlProdus } from "../constants.js";
+import { useAuth } from "../auth/AuthContext.jsx";
+import { readUserStorage } from "../utils/userStorage.js";
 import { construiesteLantDinNoduri } from "../utils/barterChains.js";
 import {
   IconArrowRight,
@@ -12,17 +14,13 @@ import {
 } from "./Icons.jsx";
 import styles from "./BarterTriangleModal.module.css";
 
-function citesteNumeProfil() {
-  try {
-    const raw = localStorage.getItem("marketplace_profil");
-    if (!raw) return "";
-    const parsed = JSON.parse(raw);
-    const nume = typeof parsed?.nume === "string" ? parsed.nume.trim() : "";
-    if (!nume || nume === "Membru Târg Local") return "";
-    return nume;
-  } catch {
-    return "";
-  }
+function citesteNumeProfil(user) {
+  const parsed = readUserStorage("marketplace_profil", user?.id, {});
+  const nume = typeof parsed?.nume === "string" ? parsed.nume.trim() : "";
+  if (nume && nume !== "Membru Târg Local") return nume;
+  const numeCont = typeof user?.nume === "string" ? user.nume.trim() : "";
+  if (numeCont && numeCont !== "Membru Târg Local") return numeCont;
+  return "";
 }
 
 function areLinkCatalog(id) {
@@ -135,6 +133,7 @@ function BarterModalBody({
   onInchide,
   onPropuneLant,
 }) {
+  const { user } = useAuth();
   const prefersReduced = useReducedMotion();
   const titleId = useId();
   const nameInputId = useId();
@@ -144,7 +143,9 @@ function BarterModalBody({
   const [noduriPersonalizate, setNoduriPersonalizate] = useState(null);
   const [editTarget, setEditTarget] = useState(null); // { slot: 0|1|2, sursa: "hero"|"step" } | null
   const [arataNota, setArataNota] = useState(false);
-  const [numePropunator, setNumePropunator] = useState(() => citesteNumeProfil());
+  const [numePropunator, setNumePropunator] = useState(() =>
+    citesteNumeProfil(user)
+  );
   const [notaExtra, setNotaExtra] = useState(() =>
     ofertaInitiala && Number(ofertaInitiala.valoare) > 0
       ? `+${ofertaInitiala.valoare} RON`
@@ -459,7 +460,14 @@ function BarterModalBody({
                                 ·
                               </span>
                               <Link
-                                to={`/produse/${nod2.id}`}
+                                to={urlProdus(nod2, {
+                                  fortaComunitate:
+                                    nod2?.esteAlMeu === false ||
+                                    !Array.isArray(toateProdusele) ||
+                                    toateProdusele.find(
+                                      (p) => String(p.id) === String(nod2.id)
+                                    )?.esteAlMeu !== true,
+                                })}
                                 className={styles.textActionLink}
                                 onClick={onInchide}
                               >
@@ -800,6 +808,7 @@ export default function BarterTriangleModal({
   onInchide,
   onPropuneLant,
 }) {
+  const { user } = useAuth();
   const [sessionId, setSessionId] = useState(0);
   const [wasOpen, setWasOpen] = useState(deschis);
 
@@ -814,7 +823,7 @@ export default function BarterTriangleModal({
     <AnimatePresence>
       {deschis && (
         <BarterModalBody
-          key={`${sessionId}-${lanturi[0]?.id ?? "empty"}-${ofertaInitiala?.id ?? "base"}`}
+          key={`${user?.id ?? "guest"}-${sessionId}-${lanturi[0]?.id ?? "empty"}-${ofertaInitiala?.id ?? "base"}`}
           lanturi={lanturi}
           toateProdusele={toateProdusele}
           ofertaInitiala={ofertaInitiala}

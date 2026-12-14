@@ -44,7 +44,9 @@ async function request(path, options = {}) {
     if (res.status === 401 && token && !path.startsWith("/auth/")) {
       onUnauthorized();
     }
-    throw new Error(body.error || `Eroare server: ${res.status}`);
+    const err = new Error(body.error || `Eroare server: ${res.status}`);
+    err.status = res.status;
+    throw err;
   }
 
   return res.status === 204 ? null : res.json();
@@ -69,6 +71,13 @@ export function fetchMe() {
   return request("/auth/me");
 }
 
+export function schimbaParola(parolaVeche, parolaNoua) {
+  return request("/auth/parola", {
+    method: "PATCH",
+    body: JSON.stringify({ parolaVeche, parolaNoua }),
+  });
+}
+
 // Produse & categorii
 export function fetchProduse() {
   return request("/produse");
@@ -76,6 +85,10 @@ export function fetchProduse() {
 
 export function fetchProdus(id) {
   return request(`/produse/${id}`);
+}
+
+export function fetchProdusComunitate(id) {
+  return request(`/produse/comunitate/${id}`);
 }
 
 export function createProdus(produs) {
@@ -95,6 +108,142 @@ export function deleteProdus(id) {
 
 export function fetchCategorii() {
   return request("/categorii");
+}
+
+// Comunitate & interacțiuni pe produse (oferte, rezervări, comentarii, cumpărare)
+export function fetchProduseComunitate() {
+  return request("/produse/comunitate");
+}
+
+export function trimiteOfertaProdus(produsId, payload) {
+  return request(`/produse/${produsId}/oferte`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function raspundeOfertaProdus(produsId, ofertaId, payload) {
+  return request(
+    `/produse/${produsId}/oferte/${encodeURIComponent(ofertaId)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+export function rezervaProdus(produsId, payload) {
+  return request(`/produse/${produsId}/rezervare`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function anuleazaRezervareProdus(produsId) {
+  return request(`/produse/${produsId}/rezervare`, {
+    method: "DELETE",
+  });
+}
+
+export function adaugaComentariuProdus(produsId, payload) {
+  return request(`/produse/${produsId}/comentarii`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function cumparaProdus(produsId) {
+  return request(`/produse/${produsId}/cumpara`, {
+    method: "POST",
+  });
+}
+
+// Cont: profil, favorite și comenzi persistate în MariaDB
+export function fetchProfil() {
+  return request("/cont/profil");
+}
+
+export function updateProfil(data) {
+  return request("/cont/profil", {
+    method: "PATCH",
+    body: JSON.stringify(data),
+  });
+}
+
+export function fetchFavorite() {
+  return request("/cont/favorite");
+}
+
+export function addFavorite(produsId) {
+  return request("/cont/favorite", {
+    method: "POST",
+    body: JSON.stringify({ produsId }),
+  });
+}
+
+export function removeFavorite(produsId) {
+  return request(`/cont/favorite/${produsId}`, {
+    method: "DELETE",
+  });
+}
+
+export function fetchComenzi() {
+  return request("/cont/comenzi");
+}
+
+export function createComanda(comanda) {
+  return request("/cont/comenzi", {
+    method: "POST",
+    body: JSON.stringify(comanda),
+  });
+}
+
+// Notificări în timp real din baza de date
+export function fetchNotificari() {
+  return request("/notificari");
+}
+
+export function markNotificareCitita(id) {
+  return request(`/notificari/${id}/citita`, {
+    method: "PATCH",
+  });
+}
+
+export function markToateNotificarileCitite() {
+  return request("/notificari/citeste-toate", {
+    method: "PATCH",
+  });
+}
+
+export function deleteNotificare(id) {
+  return request(`/notificari/${id}`, {
+    method: "DELETE",
+  });
+}
+
+// Conversații izolate per cont autentificat
+export function fetchConversatii() {
+  return request("/conversatii");
+}
+
+export function sendMesajConversatie(payload) {
+  return request("/conversatii/mesaje", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function markConversatieCitita(convId) {
+  return request(`/conversatii/${encodeURIComponent(convId)}/citita`, {
+    method: "PATCH",
+  });
+}
+
+export function updateTriunghiConversatie(convId, barterChain) {
+  return request(`/conversatii/${encodeURIComponent(convId)}/triunghi`, {
+    method: "PATCH",
+    body: JSON.stringify({ barterChain }),
+  });
 }
 
 const COORDONATE_ORASE_RO = {

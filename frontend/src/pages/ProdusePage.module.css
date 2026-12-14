@@ -138,7 +138,7 @@
   color: var(--pill-active-text);
 }
 
-/* Rând discret de filtre: categorii + chip județ activ */
+/* Rând discret de filtre: sursă + categorii + chip județ activ */
 .filterRow {
   display: flex;
   align-items: center;
@@ -147,6 +147,58 @@
   flex-wrap: wrap;
   padding-top: 10px;
   border-top: 1px solid var(--border);
+}
+
+.filtersLeft {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.scopeGroup {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  gap: 2px;
+}
+
+.scopePill {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease,
+    color var(--dur-fast) ease;
+}
+
+.scopePill:hover:not(.scopePillActive) {
+  color: var(--text);
+}
+
+.scopePillActive {
+  background: var(--card);
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+
+.filterDivider {
+  width: 1px;
+  height: 20px;
+  background: var(--border);
+  flex-shrink: 0;
 }
 
 .categoryGroup {
@@ -278,6 +330,33 @@
   flex-shrink: 0;
 }
 
+.sortSelect {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast) ease,
+    background-color var(--dur-fast) ease,
+    box-shadow var(--dur-fast) ease;
+}
+
+.sortSelect:hover {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+}
+
+.sortSelect:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: var(--card);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
 /* Panou colapsabil: Publică anunț */
 .collapsePanel {
   overflow: hidden;
@@ -383,6 +462,10 @@
 
   .filterRow {
     gap: 10px;
+  }
+
+  .filterDivider {
+    display: none;
   }
 
   .categoryPill {

@@ -7,6 +7,8 @@ import {
   SPRING_SNAPPY,
   estimeazaSpecificatii3D,
 } from "../constants.js";
+import { useAuth } from "../auth/AuthContext.jsx";
+import { readUserStorage, writeUserStorage } from "../utils/userStorage.js";
 import {
   MODEL_LABELS,
   createProductMesh3D,
@@ -36,9 +38,9 @@ const PEDESTAL_TOP_Y = -0.96;
 const INSPECT_STORAGE_KEY = "marketplace_inspectie_3d";
 
 const SCALE_REFS = [
-  { id: "telefon", label: "Telefon", shortCm: "15 cm", heightCm: 15, widthCm: 7.4 },
-  { id: "scaun", label: "Scaun", shortCm: "82 cm", heightCm: 82, widthCm: 44 },
-  { id: "persoana", label: "Persoană", shortCm: "175 cm", heightCm: 175, widthCm: 46 },
+  { id: "telefon", keyHint: "1", label: "Telefon", shortCm: "15 cm", heightCm: 15, widthCm: 7.4 },
+  { id: "scaun", keyHint: "2", label: "Scaun", shortCm: "82 cm", heightCm: 82, widthCm: 44 },
+  { id: "persoana", keyHint: "3", label: "Persoană", shortCm: "175 cm", heightCm: 175, widthCm: 46 },
 ];
 
 function clamp(value, min, max) {
@@ -84,48 +86,47 @@ function parseDimensiuniCm(dimStr) {
   return { l, w, h, maxDim: Math.max(l, w, h, 1) };
 }
 
+function formatDimCm(val) {
+  if (!Number.isFinite(val)) return "0";
+  return Number.isInteger(val)
+    ? String(val)
+    : val.toFixed(1).replace(".", ",");
+}
+
 function alegeReperImplicit(dims) {
   if (dims.maxDim <= 40) return "telefon";
   if (dims.maxDim <= 125) return "scaun";
   return "persoana";
 }
 
-function citestePinuriCustom(produsId) {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = window.localStorage.getItem(INSPECT_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    const list = parsed?.[String(produsId)];
-    if (!Array.isArray(list)) return [];
-    return list.filter(
-      (p) =>
-        p &&
-        typeof p.id === "string" &&
-        typeof p.nota === "string" &&
-        Array.isArray(p.pos) &&
-        p.pos.length === 3
-    );
-  } catch {
-    return [];
-  }
+function citestePinuriCustom(userId, produsId) {
+  if (userId === null || userId === undefined || userId === "") return [];
+  const parsed = readUserStorage(INSPECT_STORAGE_KEY, userId, null);
+  const list = parsed?.[String(produsId)];
+  if (!Array.isArray(list)) return [];
+  return list.filter(
+    (p) =>
+      p &&
+      typeof p.id === "string" &&
+      typeof p.nota === "string" &&
+      Array.isArray(p.pos) &&
+      p.pos.length === 3
+  );
 }
 
-function salveazaPinuriCustom(produsId, pins) {
-  if (typeof window === "undefined") return;
-  try {
-    const raw = window.localStorage.getItem(INSPECT_STORAGE_KEY);
-    const parsed = raw ? JSON.parse(raw) : {};
-    const next = parsed && typeof parsed === "object" ? { ...parsed } : {};
-    if (pins.length === 0) {
-      delete next[String(produsId)];
-    } else {
-      next[String(produsId)] = pins;
-    }
-    window.localStorage.setItem(INSPECT_STORAGE_KEY, JSON.stringify(next));
-  } catch {
-    // Ignorăm discret dacă localStorage este blocat
+function salveazaPinuriCustom(userId, produsId, pins) {
+  if (userId === null || userId === undefined || userId === "") return;
+  const existing = readUserStorage(INSPECT_STORAGE_KEY, userId, {});
+  const next =
+    existing && typeof existing === "object" && !Array.isArray(existing)
+      ? { ...existing }
+      : {};
+  if (pins.length === 0) {
+    delete next[String(produsId)];
+  } else {
+    next[String(produsId)] = pins;
   }
+  writeUserStorage(INSPECT_STORAGE_KEY, userId, next);
 }
 
 function extragePropozitie(text, maxLen = 110) {
@@ -722,16 +723,14 @@ export default function ProductStage3D({
   esteRezervat = false,
   timpRezervare = "",
 }) {
+  const { user } = useAuth();
+  const userId = user?.id ?? null;
   const prefersReduced = useReducedMotion();
   const [webglAvailable] = useState(() => areSuportWebGL());
   const [viewMode, setViewMode] = useState(() =>
     areSuportWebGL() ? "3d" : "foto"
   );
-  const [autoRotate, setAutoRotate] = useState(() => {
-    if (typeof window === "undefined") return true;
-    return !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  });
-  const [isDragging, setIsDragging] = useState(false);
+  const [autoRotate, setAutoRotate] = useState(false);
   const [isQuickSpinning, setIsQuickSpinning] = useState(false);
 
   const produsId = produs?.id ?? "default";
@@ -778,17 +777,17 @@ export default function ProductStage3D({
   const [draftPinPos, setDraftPinPos] = useState(null);
   const [draftPinNote, setDraftPinNote] = useState("");
   const [boxMetrics, setBoxMetrics] = useState(null);
+  const storageEntryKey = `${userId ?? "anon"}::${produsId}`;
   const [customPinsMap, setCustomPinsMap] = useState(() => ({
-    [String(produsId)]: citestePinuriCustom(produsId),
+    [storageEntryKey]: citestePinuriCustom(userId, produsId),
   }));
 
   const customPins = useMemo(() => {
-    const key = String(produsId);
-    if (Object.prototype.hasOwnProperty.call(customPinsMap, key)) {
-      return customPinsMap[key];
+    if (Object.prototype.hasOwnProperty.call(customPinsMap, storageEntryKey)) {
+      return customPinsMap[storageEntryKey];
     }
-    return citestePinuriCustom(produsId);
-  }, [customPinsMap, produsId]);
+    return citestePinuriCustom(userId, produsId);
+  }, [customPinsMap, storageEntryKey, userId, produsId]);
 
   const autoPins = useMemo(
     () =>
@@ -817,12 +816,13 @@ export default function ProductStage3D({
     [allPins, selectedPinId]
   );
 
-  const canvasMountRef = useRef(null);
+  const [canvasMountEl, setCanvasMountEl] = useState(null);
   const stageBoxRef = useRef(null);
   const autoRotateRef = useRef(autoRotate);
   const prefersReducedRef = useRef(Boolean(prefersReduced));
   const spinTimerRef = useRef(null);
   const pinDomRefs = useRef(new Map());
+  const dimLabelRefs = useRef({ L: null, W: null, H: null, REF: null });
   const sceneApiRef = useRef(null);
 
   const scaleStateRef = useRef({
@@ -932,8 +932,33 @@ export default function ProductStage3D({
   const activeScaleRef =
     SCALE_REFS.find((r) => r.id === activeScaleRefId) ?? SCALE_REFS[1];
 
+  const mappedDims = useMemo(() => {
+    if (!boxMetrics?.size) {
+      return {
+        displayL: dimsCm.l,
+        displayW: dimsCm.w,
+        displayH: dimsCm.h,
+      };
+    }
+    const sortedCm = [dimsCm.l, dimsCm.w, dimsCm.h].sort((a, b) => b - a);
+    const sortedAxes = [
+      { axis: "x", val: Number(boxMetrics.size.x) || 0 },
+      { axis: "y", val: Number(boxMetrics.size.y) || 0 },
+      { axis: "z", val: Number(boxMetrics.size.z) || 0 },
+    ].sort((a, b) => b.val - a.val);
+    const mapped = { x: dimsCm.l, y: dimsCm.h, z: dimsCm.w };
+    sortedAxes.forEach((entry, idx) => {
+      mapped[entry.axis] = sortedCm[idx];
+    });
+    return {
+      displayL: mapped.x,
+      displayW: mapped.z,
+      displayH: mapped.y,
+    };
+  }, [boxMetrics, dimsCm]);
+
   const scaleRatioText = useMemo(() => {
-    const ratio = dimsCm.h / activeScaleRef.heightCm;
+    const ratio = mappedDims.displayH / activeScaleRef.heightCm;
     const formatted = ratio >= 10 ? Math.round(ratio).toString() : ratio.toFixed(1).replace(".", ",");
     if (activeScaleRef.id === "telefon") {
       return `~${formatted}× înălțimea unui telefon`;
@@ -942,14 +967,13 @@ export default function ProductStage3D({
       return `~${formatted}× înălțimea unui scaun`;
     }
     return `~${formatted}× înălțimea unei persoane`;
-  }, [dimsCm.h, activeScaleRef]);
+  }, [mappedDims.displayH, activeScaleRef]);
 
   // Inițializare scenă Three.js de studio foto PBR 60fps
   useEffect(() => {
-    if (activeMode !== "3d") return undefined;
+    if (activeMode !== "3d" || !canvasMountEl) return undefined;
 
-    const mount = canvasMountRef.current;
-    if (!mount) return undefined;
+    const mount = canvasMountEl;
 
     let renderer;
     try {
@@ -1216,6 +1240,18 @@ export default function ProductStage3D({
     );
     const unitsPerCm = boxMaxDim / Math.max(dimsCm.maxDim, 1);
 
+    // Coordonate locale pre-calculate pentru mijloacele liniilor de cotă (pad = 0.14)
+    const dimMidLx = (anchoredBounds.min.x + anchoredBounds.max.x) * 0.5;
+    const dimMidLy = anchoredBounds.min.y + 0.04;
+    const dimMidLz = anchoredBounds.max.z + 0.14;
+    const dimMidWx = anchoredBounds.min.x - 0.14;
+    const dimMidWy = anchoredBounds.min.y + 0.04;
+    const dimMidWz = (anchoredBounds.min.z + anchoredBounds.max.z) * 0.5;
+    const dimMidHx = anchoredBounds.min.x - 0.14;
+    const dimMidHy = (anchoredBounds.min.y + anchoredBounds.max.y) * 0.5;
+    const dimMidHz = anchoredBounds.max.z + 0.14;
+    let activeRefHeightUnits = 1;
+
     const m = motionRef.current;
     const baseLookY = PEDESTAL_TOP_Y + Math.max(anchoredSize.y * 0.48, 0.45);
     m.baseLookY = baseLookY;
@@ -1249,6 +1285,7 @@ export default function ProductStage3D({
       const rawHeightUnits = refSpec.heightCm * unitsPerCm;
       // Păstrăm scara 1:1 autentică (în limitele de vizibilitate confortabile pentru cameră)
       const refHeightUnits = clamp(rawHeightUnits, 0.14, 5.2);
+      activeRefHeightUnits = refHeightUnits;
       const refWidthUnits = refHeightUnits * (refSpec.widthCm / refSpec.heightCm);
 
       Object.entries(refModels).forEach(([key, grp]) => {
@@ -1400,12 +1437,47 @@ export default function ProductStage3D({
     });
     resizeObserver.observe(mount);
 
-    // Vectori pre-alocați pentru proiecția pin-urilor la 60fps (zero GC!)
+    // Vectori pre-alocați pentru proiecția pin-urilor și etichetelor de dimensiuni la 60fps (zero GC!)
     const pinWorld = new THREE.Vector3();
     const pinNdc = new THREE.Vector3();
     const rigCenterWorld = new THREE.Vector3();
     const camDir = new THREE.Vector3();
     const pinRel = new THREE.Vector3();
+    const dimWorld = new THREE.Vector3();
+    const dimNdc = new THREE.Vector3();
+
+    function projectDimLabel(domEl, wx, wy, wz, useRigMatrix) {
+      if (!domEl) return;
+      dimWorld.set(wx, wy, wz);
+      if (useRigMatrix) {
+        dimWorld.applyMatrix4(productRig.matrixWorld);
+      }
+      dimNdc.copy(dimWorld).project(camera);
+      const inFrustum =
+        dimNdc.z >= -1 &&
+        dimNdc.z <= 1 &&
+        dimNdc.x >= -1.12 &&
+        dimNdc.x <= 1.12 &&
+        dimNdc.y >= -1.12 &&
+        dimNdc.y <= 1.12;
+      if (!inFrustum) {
+        domEl.style.opacity = "0";
+        return;
+      }
+      const halfW = Math.max(48, Math.ceil((domEl.offsetWidth || 96) * 0.5) + 10);
+      const sx = clamp(
+        (dimNdc.x * 0.5 + 0.5) * viewW,
+        halfW,
+        Math.max(viewW - halfW, halfW)
+      );
+      const sy = clamp(
+        (-dimNdc.y * 0.5 + 0.5) * viewH,
+        58,
+        Math.max(viewH - 56, 58)
+      );
+      domEl.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -50%)`;
+      domEl.style.opacity = "1";
+    }
 
     let isVisible = true;
     let tabHidden = document.hidden;
@@ -1532,6 +1604,22 @@ export default function ProductStage3D({
           domEl.style.pointerEvents = "auto";
         }
       }
+
+      // 8. Proiecție 3D -> 2D pentru etichetele de dimensiuni în modul Scară 1:1 (direct pe DOM refs, zero GC)
+      if (scaleStateRef.current.active) {
+        productRig.updateMatrixWorld();
+        const labels = dimLabelRefs.current;
+        projectDimLabel(labels.L, dimMidLx, dimMidLy, dimMidLz, true);
+        projectDimLabel(labels.W, dimMidWx, dimMidWy, dimMidWz, true);
+        projectDimLabel(labels.H, dimMidHx, dimMidHy, dimMidHz, true);
+        projectDimLabel(
+          labels.REF,
+          refHolder.position.x,
+          PEDESTAL_TOP_Y + activeRefHeightUnits + 0.16,
+          0,
+          false
+        );
+      }
     }
 
     function startLoop() {
@@ -1585,11 +1673,50 @@ export default function ProductStage3D({
         mount.removeChild(canvasEl);
       }
     };
-  }, [activeMode, dimsCm.maxDim, modelLabel, modelSeed, produsTitlu]);
+  }, [activeMode, canvasMountEl, dimsCm.maxDim, modelLabel, modelSeed, produsTitlu]);
+
+  // Scurtături tastatură globale 1 / 2 / 3 pentru activarea modului Scară 1:1 + alegerea reperului
+  useEffect(() => {
+    if (activeMode !== "3d") return undefined;
+
+    function handleScaleKeyShortcut(e) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      const target = e.target;
+      if (
+        target instanceof Element &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable ||
+          Boolean(target.closest('[contenteditable="true"]')))
+      ) {
+        return;
+      }
+
+      const matchedRef = SCALE_REFS.find((r) => r.keyHint === e.key);
+      if (!matchedRef) return;
+
+      e.preventDefault();
+      setScaleMode(true);
+      setScaleRefOverride({ produsId, refId: matchedRef.id });
+      setInspectMode(false);
+      setSelectedPinState({ produsId, id: null });
+      setAddingPinMode(false);
+      setDraftPinPos(null);
+    }
+
+    window.addEventListener("keydown", handleScaleKeyShortcut);
+    return () => window.removeEventListener("keydown", handleScaleKeyShortcut);
+  }, [activeMode, produsId]);
 
   const handlePointerDown = useCallback((e) => {
     if (e.target.closest("button") || e.target.closest("input")) return;
-    e.currentTarget.setPointerCapture?.(e.pointerId);
+    try {
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    } catch {
+      // ignore pointer capture errors
+    }
     const m = motionRef.current;
     m.dragging = true;
     m.pointerDownX = e.clientX;
@@ -1597,7 +1724,6 @@ export default function ProductStage3D({
     m.pointerMoved = false;
     m.lastX = e.clientX;
     m.lastY = e.clientY;
-    setIsDragging(true);
   }, []);
 
   const handlePointerMove = useCallback((e) => {
@@ -1615,8 +1741,6 @@ export default function ProductStage3D({
     const m = motionRef.current;
     if (!m.dragging) return;
 
-    const dx = e.clientX - m.lastX;
-    const dy = e.clientY - m.lastY;
     m.lastX = e.clientX;
     m.lastY = e.clientY;
 
@@ -1625,18 +1749,19 @@ export default function ProductStage3D({
     ) {
       m.pointerMoved = true;
     }
-
-    m.targetRotY += dx * 0.0115;
-    // Orbitare cameră pe sferă (pitch ∈ [0.06, 0.72]) — zero penetrare în travertin
-    m.targetPitch = clamp(m.targetPitch + dy * 0.0072, MIN_PITCH, MAX_PITCH);
   }, []);
 
   const finishPointerDrag = useCallback((e) => {
     const m = motionRef.current;
     if (!m.dragging) return;
     m.dragging = false;
-    e.currentTarget.releasePointerCapture?.(e.pointerId);
-    setIsDragging(false);
+    try {
+      if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // ignore pointer capture errors
+    }
 
     // Click curat în modul "+ Adaugă punct" -> Raycaster pe modelul 3D
     if (!m.pointerMoved && inspectStateRef.current.active && inspectStateRef.current.adding) {
@@ -1667,10 +1792,12 @@ export default function ProductStage3D({
       m.targetPitch = clamp(m.targetPitch - 0.14, MIN_PITCH, MAX_PITCH);
     } else if (e.key === "+" || e.key === "=") {
       e.preventDefault();
-      m.targetZoom = clamp(m.targetZoom - 0.55, MIN_ZOOM, MAX_ZOOM);
+      const maxZoom = scaleStateRef.current.active ? 13.5 : MAX_ZOOM;
+      m.targetZoom = clamp(m.targetZoom - 0.55, MIN_ZOOM, maxZoom);
     } else if (e.key === "-") {
       e.preventDefault();
-      m.targetZoom = clamp(m.targetZoom + 0.55, MIN_ZOOM, MAX_ZOOM);
+      const maxZoom = scaleStateRef.current.active ? 13.5 : MAX_ZOOM;
+      m.targetZoom = clamp(m.targetZoom + 0.55, MIN_ZOOM, maxZoom);
     } else if (e.key === "0") {
       e.preventDefault();
       m.targetRotY = DEFAULT_YAW;
@@ -1678,6 +1805,12 @@ export default function ProductStage3D({
       m.targetZoom = DEFAULT_ZOOM;
       m.targetLookX = 0;
       m.targetLookY = m.baseLookY;
+      if (scaleStateRef.current.active) {
+        sceneApiRef.current?.syncScaleOverlay?.(
+          true,
+          scaleStateRef.current.refId
+        );
+      }
     }
   }, []);
 
@@ -1775,10 +1908,10 @@ export default function ProductStage3D({
       custom: true,
     };
     const nextList = [...customPins, newPin];
-    salveazaPinuriCustom(produsId, nextList);
+    salveazaPinuriCustom(userId, produsId, nextList);
     setCustomPinsMap((prev) => ({
       ...prev,
-      [String(produsId)]: nextList,
+      [storageEntryKey]: nextList,
     }));
     setDraftPinPos(null);
     setDraftPinNote("");
@@ -1789,10 +1922,10 @@ export default function ProductStage3D({
 
   function handleDeleteCustomPin(pinId) {
     const nextList = customPins.filter((p) => p.id !== pinId);
-    salveazaPinuriCustom(produsId, nextList);
+    salveazaPinuriCustom(userId, produsId, nextList);
     setCustomPinsMap((prev) => ({
       ...prev,
-      [String(produsId)]: nextList,
+      [storageEntryKey]: nextList,
     }));
     if (selectedPinId === pinId) {
       handleClosePinCard();
@@ -1872,7 +2005,7 @@ export default function ProductStage3D({
         <AnimatePresence mode="wait" initial={false}>
           {activeMode === "3d" ? (
             <motion.div
-              key={`stage-3d-${produsId}`}
+              key="stage-3d"
               className={styles.scene3DWrap}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -1882,22 +2015,75 @@ export default function ProductStage3D({
               <div
                 className={[
                   styles.canvasHitArea,
-                  isDragging ? styles.canvasDragging : "",
                   inspectMode && addingPinMode ? styles.canvasPlacing : "",
                 ]
                   .filter(Boolean)
                   .join(" ")}
+                style={{
+                  cursor:
+                    inspectMode && addingPinMode ? "crosshair" : "default",
+                }}
                 tabIndex={0}
                 role="application"
-                aria-label={`${modelLabel}. Trage cu mouse-ul sau folosește săgețile pentru rotire 360°.`}
+                aria-label={`${modelLabel}. Folosește controalele sau săgețile pentru inspecție 360°.`}
                 onPointerDown={handlePointerDown}
                 onPointerMove={handlePointerMove}
                 onPointerUp={finishPointerDrag}
                 onPointerCancel={finishPointerDrag}
                 onKeyDown={handleKeyRotate}
               >
-                <div ref={canvasMountRef} className={styles.canvasMount} />
+                <div ref={setCanvasMountEl} className={styles.canvasMount} />
               </div>
+
+              {/* Etichete 3D de dimensiuni proiectate direct pe produs la 60fps (DOAR când Scară 1:1 e activ) */}
+              {scaleMode && (
+                <div className={styles.dimLabelsOverlay} aria-hidden="true">
+                  <span
+                    ref={(el) => {
+                      dimLabelRefs.current.L = el;
+                    }}
+                    className={styles.dimLabelPill}
+                  >
+                    <span className={styles.dimAxisTag}>L:</span>
+                    <span className={styles.dimValue}>
+                      {formatDimCm(mappedDims.displayL)} cm
+                    </span>
+                  </span>
+                  <span
+                    ref={(el) => {
+                      dimLabelRefs.current.W = el;
+                    }}
+                    className={styles.dimLabelPill}
+                  >
+                    <span className={styles.dimAxisTag}>l:</span>
+                    <span className={styles.dimValue}>
+                      {formatDimCm(mappedDims.displayW)} cm
+                    </span>
+                  </span>
+                  <span
+                    ref={(el) => {
+                      dimLabelRefs.current.H = el;
+                    }}
+                    className={styles.dimLabelPill}
+                  >
+                    <span className={styles.dimAxisTag}>H:</span>
+                    <span className={styles.dimValue}>
+                      {formatDimCm(mappedDims.displayH)} cm
+                    </span>
+                  </span>
+                  <span
+                    ref={(el) => {
+                      dimLabelRefs.current.REF = el;
+                    }}
+                    className={`${styles.dimLabelPill} ${styles.dimLabelRef}`}
+                  >
+                    <span className={styles.dimRefDot} />
+                    <span className={styles.dimValue}>
+                      {activeScaleRef.label} · {activeScaleRef.shortCm}
+                    </span>
+                  </span>
+                </div>
+              )}
 
               {/* Pin-uri 3D de inspecție proiectate 60fps (DOAR când Inspecție e activ) */}
               {inspectMode && (
@@ -2058,9 +2244,7 @@ export default function ProductStage3D({
                       <span>
                         {inspectMode && addingPinMode
                           ? "Click pe model pentru a plasa punctul"
-                          : isDragging
-                            ? "Orbită liberă 360°"
-                            : `${modelLabel} • Trage pentru 360°`}
+                          : modelLabel}
                       </span>
                     </span>
                   )}
@@ -2230,6 +2414,7 @@ export default function ProductStage3D({
                 }
                 onClick={handleToggleScaleMode}
                 aria-pressed={scaleMode}
+                title="Scară reală 1:1 (taste 1, 2, 3)"
               >
                 <IconRuler size={14} />
                 <span>Scară 1:1</span>
@@ -2321,8 +2506,12 @@ export default function ProductStage3D({
                           setScaleRefOverride({ produsId, refId: refItem.id })
                         }
                         aria-pressed={isSelected}
+                        title={`Apasă tasta ${refItem.keyHint} pentru ${refItem.label} (${refItem.shortCm})`}
                       >
-                        {refItem.label} ({refItem.shortCm})
+                        <kbd className={styles.keyBadge}>{refItem.keyHint}</kbd>
+                        <span>
+                          {refItem.label} ({refItem.shortCm})
+                        </span>
                       </button>
                     );
                   })}

@@ -218,38 +218,55 @@ function AnimatedMetric({ value, decimals = 0 }) {
 export default function DesprePage() {
   const navigate = useNavigate();
   const prefersReduced = useReducedMotion();
-  const { user } = useAuth();
+  const { user, verificare } = useAuth();
+  const activeUserId = user?.id ?? null;
 
-  const [produse, setProduse] = useState([]);
-  const [loadingStats, setLoadingStats] = useState(Boolean(user));
-  const [statsError, setStatsError] = useState(false);
+  const [produseState, setProduseState] = useState({
+    userId: null,
+    items: [],
+    error: false,
+  });
 
   const [cantitati, setCantitati] = useState(SELECTIE_INITIALA);
   const [openFaqId, setOpenFaqId] = useState(INTREBARI_FAQ[0].id);
 
   useEffect(() => {
-    if (!user) return undefined;
+    if (!activeUserId) return undefined;
     let ignore = false;
 
     fetchProduse()
       .then((data) => {
         if (ignore) return;
-        setProduse(Array.isArray(data) ? data : []);
-        setStatsError(false);
+        setProduseState({
+          userId: activeUserId,
+          items: Array.isArray(data) ? data : [],
+          error: false,
+        });
       })
       .catch(() => {
         if (ignore) return;
-        setStatsError(true);
-      })
-      .finally(() => {
-        if (ignore) return;
-        setLoadingStats(false);
+        setProduseState({
+          userId: activeUserId,
+          items: [],
+          error: true,
+        });
       });
 
     return () => {
       ignore = true;
     };
-  }, [user]);
+  }, [activeUserId]);
+
+  const areDateCurent = Boolean(
+    activeUserId && produseState.userId === activeUserId
+  );
+  const produse = useMemo(
+    () => (areDateCurent ? produseState.items : []),
+    [areDateCurent, produseState.items]
+  );
+  const loadingStats = Boolean(verificare || (activeUserId && !areDateCurent));
+  const statsError = Boolean(areDateCurent && produseState.error);
+  const esteNeautentificat = !verificare && !activeUserId;
 
   const stats = useMemo(() => {
     const total = produse.length;
@@ -427,35 +444,49 @@ export default function DesprePage() {
             <span>Date live din registrul de anunțuri</span>
           </span>
           <span className={styles.statsCaption}>
-            Actualizat automat din baza comunității
+            {esteNeautentificat
+              ? "Disponibil după autentificare"
+              : "Actualizat automat din baza comunității"}
           </span>
         </div>
 
-        <div className={styles.statsGrid}>
-          {statItems.map((item) => {
-            const IconComp = item.icon;
-            return (
-              <article key={item.id} className={styles.statCell}>
-                <div className={styles.statHead}>
-                  <span className={styles.statLabel}>{item.eticheta}</span>
-                  <span
-                    className={
-                      item.tone === "sage"
-                        ? `${styles.statIcon} ${styles.statIconSage}`
-                        : item.tone === "bronze"
-                          ? `${styles.statIcon} ${styles.statIconBronze}`
-                          : styles.statIcon
-                    }
-                  >
-                    <IconComp size={16} />
-                  </span>
-                </div>
-                <strong className={styles.statValue}>{item.valoare}</strong>
-                <span className={styles.statSub}>{item.subnota}</span>
-              </article>
-            );
-          })}
-        </div>
+        {esteNeautentificat ? (
+          <div className={styles.statCell}>
+            <p className="info">
+              Autentifică-te pentru a vedea indicatorii live ai contului tău.
+            </p>
+            <Link to="/login" className={styles.stepLink}>
+              <span>Autentificare</span>
+              <IconArrowRight size={14} className={styles.stepArrow} />
+            </Link>
+          </div>
+        ) : (
+          <div className={styles.statsGrid}>
+            {statItems.map((item) => {
+              const IconComp = item.icon;
+              return (
+                <article key={item.id} className={styles.statCell}>
+                  <div className={styles.statHead}>
+                    <span className={styles.statLabel}>{item.eticheta}</span>
+                    <span
+                      className={
+                        item.tone === "sage"
+                          ? `${styles.statIcon} ${styles.statIconSage}`
+                          : item.tone === "bronze"
+                            ? `${styles.statIcon} ${styles.statIconBronze}`
+                            : styles.statIcon
+                      }
+                    >
+                      <IconComp size={16} />
+                    </span>
+                  </div>
+                  <strong className={styles.statValue}>{item.valoare}</strong>
+                  <span className={styles.statSub}>{item.subnota}</span>
+                </article>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       {/* Secțiunea 3 — Calculator Interactiv de Impact */}

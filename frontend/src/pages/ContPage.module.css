@@ -97,6 +97,19 @@
   border: 1px solid color-mix(in srgb, var(--sage) 26%, transparent);
 }
 
+.trustBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: var(--surface-alt);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
 .profileMeta {
   display: flex;
   align-items: center;
@@ -177,14 +190,63 @@
 }
 
 /* Formular inline editare profil */
-.profileForm {
+.profileEditPanel {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 18px;
   padding: 18px;
   border-radius: 10px;
   background: var(--surface-alt);
   border: 1px solid var(--border);
+}
+
+.profileForm {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.passwordSection {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--border);
+}
+
+.passwordHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.passwordTitle {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.passwordGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.passwordSuccess {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--sage);
+}
+
+.passwordFoot {
+  display: flex;
+  justify-content: flex-end;
 }
 
 .profileFormGrid {
@@ -209,6 +271,7 @@
 }
 
 .profileForm input,
+.passwordSection input,
 .editForm input,
 .editForm select,
 .editForm textarea {
@@ -230,6 +293,7 @@
 }
 
 .profileForm input:focus,
+.passwordSection input:focus,
 .editForm input:focus,
 .editForm select:focus,
 .editForm textarea:focus {
@@ -691,6 +755,28 @@
 .receiptQty {
   font-size: 0.79rem;
   color: var(--muted);
+}
+
+.receiptItemActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.reviewOrderLink {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--accent-dark);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color var(--dur-fast) ease, opacity var(--dur-fast) ease;
+}
+
+.reviewOrderLink:hover {
+  color: var(--accent);
+  text-decoration: underline;
 }
 
 .receiptFoot {
@@ -1248,6 +1334,7 @@
   }
 
   .profileFormGrid,
+  .passwordGrid,
   .editGrid {
     grid-template-columns: 1fr;
   }

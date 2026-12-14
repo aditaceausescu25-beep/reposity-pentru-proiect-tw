@@ -2731,7 +2731,7 @@ function buildTelefon() {
 function buildCeas() {
   const g = new THREE.Group();
   const caseMat = tagMat(
-    physMat(PALETA.brushedAlum, 0.22, 0.9, {
+    physMat(PALETA.aluminum, 0.22, 0.9, {
       bumpMap: getBrushedMetalBump(),
       bumpScale: 0.003,
       roughnessMap: getBrushedMetalRoughness(),
@@ -2739,7 +2739,7 @@ function buildCeas() {
     { paintRole: "secondary" }
   );
   const strapMat = tagMat(
-    physMat(PALETA.walnutDark, 0.68, 0.04, {
+    physMat(PALETA.walnut, 0.68, 0.04, {
       bumpMap: getLeatherBump(),
       bumpScale: 0.008,
       roughnessMap: getLeatherRoughness(),
@@ -2781,7 +2781,7 @@ function buildCeas() {
 // =============================================================================
 function buildScaun() {
   const g = new THREE.Group();
-  const wood = woodMat("oak", { roughness: 0.58, clearcoat: 0.18 });
+  const wood = woodMat("light", { roughness: 0.58, clearcoat: 0.18 });
   const fabric = tagMat(
     physMat(PALETA.heritageOlive, 0.84, 0.02, {
       bumpMap: getFabricBump(),
@@ -2816,7 +2816,7 @@ function buildScaun() {
 function buildCameraFoto() {
   const g = new THREE.Group();
   const leatherMat = tagMat(
-    physMat(PALETA.espresso, 0.68, 0.05, {
+    physMat(PALETA.obsidian, 0.68, 0.05, {
       bumpMap: getLeatherBump(),
       bumpScale: 0.01,
       roughnessMap: getLeatherRoughness(),
@@ -2824,7 +2824,7 @@ function buildCameraFoto() {
     { paintRole: "primary", nonMetallic: true }
   );
   const metalMat = tagMat(
-    physMat(PALETA.brushedAlum, 0.24, 0.88, {
+    physMat(PALETA.aluminum, 0.24, 0.88, {
       bumpMap: getBrushedMetalBump(),
       bumpScale: 0.003,
       roughnessMap: getBrushedMetalRoughness(),
@@ -3311,6 +3311,9 @@ export function disposeObject3D(root) {
   const geometries = new Set();
   const materials = new Set();
   root.traverse((node) => {
+    node.userData = node.userData || {};
+    node.userData.disposed = true;
+    if (node.isInstancedMesh) node.dispose();
     if (node.geometry) geometries.add(node.geometry);
     if (node.material) {
       if (Array.isArray(node.material)) {

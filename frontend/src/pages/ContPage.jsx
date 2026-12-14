@@ -2,10 +2,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  anuleazaRezervareProdus,
   createProdus,
   deleteProdus,
   fetchCategorii,
   fetchProduse,
+  fetchProduseComunitate,
+  schimbaParola,
   updateProdus,
 } from "../api.js";
 import {
@@ -14,8 +17,14 @@ import {
   ETICHETE_LABEL,
   SPRING_SNAPPY,
   calculeazaImpactEco,
+  extragePretBaza,
   formatTimpRamas,
+  obtinePretAfisat,
+  rotunjesteRon,
+  urlProdus,
 } from "../constants.js";
+import { useAuth } from "../auth/AuthContext.jsx";
+import { readUserStorage, writeUserStorage } from "../utils/userStorage.js";
 import {
   IconArrowRight,
   IconCard,
@@ -65,30 +74,73 @@ function getPaginationItems(currentPage, totalPages) {
   items.push(totalPages - 1);
   return items;
 }
-const PROFIL_DEFAULT = {
-  nume: "Membru Târg Local",
-  oras: "București",
-  telefon: "",
-  adresa: "",
-  bio: "Colector & vecin activ în economia circulară.",
-};
+function construiesteProfilDefault(user) {
+  return {
+    nume:
+      typeof user?.nume === "string" && user.nume.trim()
+        ? user.nume.trim()
+        : "Membru Târg Local",
+    oras: "București",
+    telefon: "",
+    adresa: "",
+    bio: "Colector & vecin activ în economia circulară.",
+  };
+}
 
-function incarcaProfil() {
-  try {
-    const raw = localStorage.getItem(PROFIL_STORAGE_KEY);
-    if (!raw) return PROFIL_DEFAULT;
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object") return PROFIL_DEFAULT;
-    return {
-      nume: typeof parsed.nume === "string" && parsed.nume.trim() ? parsed.nume : PROFIL_DEFAULT.nume,
-      oras: typeof parsed.oras === "string" ? parsed.oras : PROFIL_DEFAULT.oras,
-      telefon: typeof parsed.telefon === "string" ? parsed.telefon : "",
-      adresa: typeof parsed.adresa === "string" ? parsed.adresa : "",
-      bio: typeof parsed.bio === "string" ? parsed.bio : PROFIL_DEFAULT.bio,
-    };
-  } catch {
-    return PROFIL_DEFAULT;
-  }
+function incarcaProfil(user, profilServer) {
+  const def = construiesteProfilDefault(user);
+  const parsed = readUserStorage(PROFIL_STORAGE_KEY, user?.id, null);
+  const local = parsed && typeof parsed === "object" ? parsed : {};
+  const server =
+    profilServer && typeof profilServer === "object" ? profilServer : null;
+
+  const numeSursa =
+    typeof server?.nume === "string" && server.nume.trim()
+      ? server.nume
+      : typeof local.nume === "string" && local.nume.trim()
+        ? local.nume
+        : def.nume;
+  const orasSursa =
+    typeof server?.oras === "string" && server.oras.trim()
+      ? server.oras
+      : typeof local.oras === "string" && local.oras.trim()
+        ? local.oras
+        : def.oras;
+  const telefonSursa =
+    typeof server?.telefon === "string"
+      ? server.telefon
+      : typeof local.telefon === "string"
+        ? local.telefon
+        : "";
+  const adresaSursa =
+    typeof server?.adresa === "string"
+      ? server.adresa
+      : typeof local.adresa === "string"
+        ? local.adresa
+        : "";
+  const bioSursa =
+    typeof server?.bio === "string" && server.bio.trim()
+      ? server.bio
+      : typeof local.bio === "string"
+        ? local.bio
+        : def.bio;
+
+  const ratingVal = Number(server?.rating ?? local.rating);
+  const ratingSursa =
+    Number.isFinite(ratingVal) && ratingVal > 0 ? ratingVal : null;
+  const predariVal = Number(server?.predariReusite ?? local.predariReusite);
+  const predariSursa =
+    Number.isFinite(predariVal) && predariVal > 0 ? predariVal : 0;
+
+  return {
+    nume: numeSursa,
+    oras: orasSursa,
+    telefon: telefonSursa,
+    adresa: adresaSursa,
+    bio: bioSursa,
+    rating: ratingSursa,
+    predariReusite: predariSursa,
+  };
 }
 
 function obtineInitiale(nume) {
@@ -180,27 +232,50 @@ function idMatch(a, b) {
 }
 
 export default function ContPage({
+  profil: profilServer = null,
+  onUpdateProfil,
   comenzi = [],
   favorite = [],
   onToggleFavorite,
+  onScoateDinFavorite,
   onAdaugaInCos,
+  onScoateDinCos,
+  onScoateDinCompara,
 }) {
+  const { user } = useAuth();
   const navigate = useNavigate();
   const showcaseColRef = useRef(null);
   const manageColRef = useRef(null);
   const profilNoticeTimerRef = useRef(null);
 
-  const [profil, setProfil] = useState(incarcaProfil);
+  const [profilState, setProfilState] = useState({ userId: null, data: null });
+  const profil = useMemo(() => {
+    if (user?.id && profilState.userId === user.id && profilState.data) {
+      return profilState.data;
+    }
+    return incarcaProfil(user, profilServer);
+  }, [user, profilServer, profilState]);
+
   const [editeazaProfil, setEditeazaProfil] = useState(false);
-  const [profilDraft, setProfilDraft] = useState(profil);
+  const [profilDraft, setProfilDraft] = useState(() =>
+    incarcaProfil(user, profilServer)
+  );
   const [profilEroare, setProfilEroare] = useState("");
   const [profilSalvatMsg, setProfilSalvatMsg] = useState(false);
+  const [salveazaProfilBusy, setSalveazaProfilBusy] = useState(false);
+  const [parolaVeche, setParolaVeche] = useState("");
+  const [parolaNoua, setParolaNoua] = useState("");
+  const [parolaConfirm, setParolaConfirm] = useState("");
+  const [parolaEroare, setParolaEroare] = useState("");
+  const [parolaSucces, setParolaSucces] = useState("");
+  const [schimbaParolaBusy, setSchimbaParolaBusy] = useState(false);
 
   const [tab, setTab] = useState("comenzi");
   const [requestedShowcaseMode, setRequestedShowcaseMode] = useState("comenzi");
   const [focusedId, setFocusedId] = useState(null);
 
   const [produse, setProduse] = useState([]);
+  const [produseComunitate, setProduseComunitate] = useState([]);
   const [categorii, setCategorii] = useState([]);
   const [loading, setLoading] = useState(true);
   const [acum, setAcum] = useState(() => Date.now());
@@ -226,10 +301,11 @@ export default function ContPage({
 
   useEffect(() => {
     let ignore = false;
-    Promise.all([fetchProduse(), fetchCategorii()])
-      .then(([data, dateCategorii]) => {
+    Promise.all([fetchProduse(), fetchProduseComunitate(), fetchCategorii()])
+      .then(([data, dataComunitate, dateCategorii]) => {
         if (!ignore) {
           if (Array.isArray(data)) setProduse(data);
+          if (Array.isArray(dataComunitate)) setProduseComunitate(dataComunitate);
           if (Array.isArray(dateCategorii)) setCategorii(dateCategorii);
         }
       })
@@ -259,6 +335,24 @@ export default function ContPage({
     };
   }, []);
 
+  const produseCatalog = useMemo(
+    () => [...produse, ...produseComunitate],
+    [produse, produseComunitate]
+  );
+
+  const propriiIdSet = useMemo(
+    () => new Set(produse.map((p) => String(p.id))),
+    [produse]
+  );
+
+  function linkProdusCont(prodSauItem, hash = "") {
+    if (!prodSauItem) return "/produse";
+    const estePropriu =
+      prodSauItem.esteAlMeu === true ||
+      propriiIdSet.has(String(prodSauItem.id));
+    return urlProdus(prodSauItem, { fortaComunitate: !estePropriu, hash });
+  }
+
   const produseComandate = useMemo(() => {
     const seen = new Set();
     const list = [];
@@ -268,7 +362,7 @@ export default function ContPage({
         const key = String(item.id);
         if (seen.has(key)) continue;
         seen.add(key);
-        const existent = produse.find((p) => idMatch(p.id, item.id));
+        const existent = produseCatalog.find((p) => idMatch(p.id, item.id));
         if (existent) {
           list.push(existent);
         } else {
@@ -285,20 +379,28 @@ export default function ContPage({
       }
     }
     return list;
-  }, [comenzi, produse]);
+  }, [comenzi, produseCatalog]);
 
   const produseFavorite = useMemo(
-    () => produse.filter((p) => favorite.some((favId) => idMatch(favId, p.id))),
-    [produse, favorite]
+    () =>
+      produseCatalog.filter((p) =>
+        favorite.some((favId) => idMatch(favId, p.id))
+      ),
+    [produseCatalog, favorite]
   );
 
-  const produseRezervate = useMemo(
-    () =>
-      produse.filter(
-        (p) => !p.gata && Boolean(formatTimpRamas(p.rezervare?.expiraLa, acum))
-      ),
-    [produse, acum]
-  );
+  const produseRezervate = useMemo(() => {
+    const propriiRez = produse.filter(
+      (p) => !p.gata && Boolean(formatTimpRamas(p.rezervare?.expiraLa, acum))
+    );
+    const comunitateRez = produseComunitate.filter(
+      (p) =>
+        !p.gata &&
+        Boolean(formatTimpRamas(p.rezervare?.expiraLa, acum)) &&
+        Number(p.rezervare?.userId) === Number(user?.id)
+    );
+    return [...propriiRez, ...comunitateRez];
+  }, [produse, produseComunitate, acum, user?.id]);
 
   const co2Personal = useMemo(
     () => comenzi.reduce((sum, c) => sum + (Number(c.co2Economisit) || 0), 0),
@@ -365,18 +467,65 @@ export default function ContPage({
       loading,
     });
 
+  function resetParolaForm() {
+    setParolaVeche("");
+    setParolaNoua("");
+    setParolaConfirm("");
+    setParolaEroare("");
+    setParolaSucces("");
+  }
+
   function deschideEditareProfil() {
     setProfilDraft(profil);
     setProfilEroare("");
+    resetParolaForm();
     setEditeazaProfil(true);
   }
 
   function anuleazaEditareProfil() {
     setProfilEroare("");
+    resetParolaForm();
     setEditeazaProfil(false);
   }
 
-  function salveazaProfil(e) {
+  async function handleSchimbaParola(e) {
+    e.preventDefault();
+    setParolaSucces("");
+    if (!parolaVeche) {
+      setParolaEroare("Introdu parola actuală.");
+      return;
+    }
+    if (parolaNoua.length < 8) {
+      setParolaEroare("Parola nouă trebuie să aibă cel puțin 8 caractere.");
+      return;
+    }
+    if (parolaNoua !== parolaConfirm) {
+      setParolaEroare("Confirmarea parolei noi nu coincide.");
+      return;
+    }
+    if (parolaNoua === parolaVeche) {
+      setParolaEroare("Parola nouă trebuie să fie diferită de cea actuală.");
+      return;
+    }
+
+    setParolaEroare("");
+    setSchimbaParolaBusy(true);
+    try {
+      await schimbaParola(parolaVeche, parolaNoua);
+      setParolaVeche("");
+      setParolaNoua("");
+      setParolaConfirm("");
+      setParolaSucces("Parola a fost actualizată cu succes.");
+    } catch (err) {
+      setParolaEroare(
+        err?.message || "Nu am putut actualiza parola. Verifică parola actuală."
+      );
+    } finally {
+      setSchimbaParolaBusy(false);
+    }
+  }
+
+  async function salveazaProfil(e) {
     e.preventDefault();
     const numeCurat = profilDraft.nume.trim();
     if (!numeCurat) {
@@ -392,22 +541,46 @@ export default function ContPage({
       bio: profilDraft.bio.trim(),
     };
 
-    setProfil(actualizat);
-    try {
-      localStorage.setItem(PROFIL_STORAGE_KEY, JSON.stringify(actualizat));
-    } catch {
-      // ignoră eroarea de storage
-    }
-
     setProfilEroare("");
-    setEditeazaProfil(false);
-    setProfilSalvatMsg(true);
-    if (profilNoticeTimerRef.current) {
-      clearTimeout(profilNoticeTimerRef.current);
+    setSalveazaProfilBusy(true);
+    try {
+      const salvatServer = onUpdateProfil
+        ? await onUpdateProfil(actualizat)
+        : null;
+      const profilFinal =
+        salvatServer && typeof salvatServer === "object"
+          ? incarcaProfil(user, {
+              rating: profilServer?.rating ?? profil.rating,
+              predariReusite: profilServer?.predariReusite ?? profil.predariReusite,
+              ...actualizat,
+              ...salvatServer,
+            })
+          : {
+              ...actualizat,
+              rating: profilServer?.rating ?? profil.rating,
+              predariReusite: profilServer?.predariReusite ?? profil.predariReusite,
+            };
+
+      if (user?.id) {
+        writeUserStorage(PROFIL_STORAGE_KEY, user.id, profilFinal);
+        setProfilState({ userId: user.id, data: profilFinal });
+      }
+
+      setEditeazaProfil(false);
+      setProfilSalvatMsg(true);
+      if (profilNoticeTimerRef.current) {
+        clearTimeout(profilNoticeTimerRef.current);
+      }
+      profilNoticeTimerRef.current = setTimeout(() => {
+        setProfilSalvatMsg(false);
+      }, 2600);
+    } catch (err) {
+      setProfilEroare(
+        err?.message || "Nu am putut salva profilul în cont. Încearcă din nou."
+      );
+    } finally {
+      setSalveazaProfilBusy(false);
     }
-    profilNoticeTimerRef.current = setTimeout(() => {
-      setProfilSalvatMsg(false);
-    }, 2600);
   }
 
   function handleSelectTab(nextTab) {
@@ -432,19 +605,28 @@ export default function ContPage({
 
   function gasesteProdus(prodOrId) {
     if (prodOrId && typeof prodOrId === "object") {
-      return produse.find((p) => idMatch(p.id, prodOrId.id)) || prodOrId;
+      return produseCatalog.find((p) => idMatch(p.id, prodOrId.id)) || prodOrId;
     }
-    return produse.find((p) => idMatch(p.id, prodOrId)) || null;
+    return produseCatalog.find((p) => idMatch(p.id, prodOrId)) || null;
   }
 
   function pornesteEditare(produs) {
     setEditId(produs.id);
     setConfirmDeleteId(null);
     setEditEroare("");
+    const etichetaInit = produs.eticheta ?? "Vanzare";
+    const pretNum = extragePretBaza(produs);
     setEditForm({
       titlu: produs.titlu ?? "",
-      eticheta: produs.eticheta ?? "Vanzare",
-      pret: produs.pret ?? "",
+      eticheta: etichetaInit,
+      pret:
+        etichetaInit === "Vanzare"
+          ? pretNum > 0
+            ? String(pretNum)
+            : ""
+          : etichetaInit === "Donatie"
+            ? "Gratuit"
+            : "Schimb",
       zona: produs.zona ?? "",
       descriere: produs.descriere ?? "",
     });
@@ -475,21 +657,25 @@ export default function ContPage({
       return;
     }
 
-    setEditEroare("");
-    setSalveazaEdit(true);
-
-    const match = String(editForm.pret).match(/(\d+(?:[.,]\d+)?)/);
-    const pretNumeric =
-      editForm.eticheta === "Vanzare" && match
-        ? parseFloat(match[1].replace(",", "."))
-        : 0;
+    let pretNumeric = 0;
+    if (editForm.eticheta === "Vanzare" && String(editForm.pret).trim() !== "") {
+      const parsed = Number(String(editForm.pret).replace(",", "."));
+      if (Number.isNaN(parsed) || parsed < 0) {
+        setEditEroare("Prețul trebuie să fie un număr pozitiv (cel puțin 0 RON).");
+        return;
+      }
+      pretNumeric = rotunjesteRon(parsed);
+    }
 
     const pretText =
       editForm.eticheta === "Donatie"
         ? "Gratuit"
         : editForm.eticheta === "Schimb"
-          ? editForm.pret.trim() || "Schimb"
-          : editForm.pret.trim() || `${pretNumeric} RON`;
+          ? "Schimb"
+          : `${pretNumeric} RON`;
+
+    setEditEroare("");
+    setSalveazaEdit(true);
 
     try {
       const actualizat = await updateProdus(editId, {
@@ -505,8 +691,10 @@ export default function ContPage({
       );
       setEditId(null);
       setEroareActiune("");
-    } catch {
-      setEditEroare("Nu s-au putut salva modificările. Verifică serverul local.");
+    } catch (err) {
+      setEditEroare(
+        err?.message || "Nu s-au putut salva modificările. Verifică serverul local."
+      );
     } finally {
       setSalveazaEdit(false);
     }
@@ -522,8 +710,13 @@ export default function ContPage({
       setProduse((prev) =>
         prev.map((p) => (idMatch(p.id, prod.id) ? actualizat : p))
       );
-    } catch {
-      setEroareActiune("Nu am putut actualiza statusul anunțului.");
+      if (actualizat.gata) {
+        onScoateDinCos?.(prod.id);
+      }
+    } catch (err) {
+      setEroareActiune(
+        err?.message || "Nu am putut actualiza statusul anunțului."
+      );
     } finally {
       setBusyId(null);
     }
@@ -535,12 +728,21 @@ export default function ContPage({
     setBusyId(prod.id);
     setEroareActiune("");
     try {
-      const actualizat = await updateProdus(prod.id, { rezervare: null });
-      setProduse((prev) =>
-        prev.map((p) => (idMatch(p.id, prod.id) ? actualizat : p))
+      const actualizat = await anuleazaRezervareProdus(prod.id);
+      const estePropriu = produse.some((p) => idMatch(p.id, prod.id));
+      if (estePropriu) {
+        setProduse((prev) =>
+          prev.map((p) => (idMatch(p.id, prod.id) ? actualizat : p))
+        );
+      } else {
+        setProduseComunitate((prev) =>
+          prev.map((p) => (idMatch(p.id, prod.id) ? actualizat : p))
+        );
+      }
+    } catch (err) {
+      setEroareActiune(
+        err?.message || "Nu am putut anula rezervarea. Încearcă din nou."
       );
-    } catch {
-      setEroareActiune("Nu am putut anula rezervarea. Încearcă din nou.");
     } finally {
       setBusyId(null);
     }
@@ -576,11 +778,16 @@ export default function ContPage({
     try {
       await deleteProdus(id);
       setProduse((prev) => prev.filter((p) => !idMatch(p.id, id)));
+      onScoateDinCos?.(id);
+      onScoateDinFavorite?.(id);
+      onScoateDinCompara?.(id);
       if (idMatch(focusedId, id)) setFocusedId(null);
       if (idMatch(editId, id)) setEditId(null);
       setConfirmDeleteId(null);
-    } catch {
-      setEroareActiune("Nu am putut șterge anunțul. Verifică serverul local.");
+    } catch (err) {
+      setEroareActiune(
+        err?.message || "Nu am putut șterge anunțul. Verifică serverul local."
+      );
     } finally {
       setBusyId(null);
     }
@@ -595,6 +802,13 @@ export default function ContPage({
 
   const initiale = obtineInitiale(profil.nume);
   const favoriteCountAfisat = loading ? favorite.length : produseFavorite.length;
+  const ratingProfilNum = Number(profilServer?.rating ?? profil.rating);
+  const areRatingProfil =
+    Number.isFinite(ratingProfilNum) && ratingProfilNum > 0;
+  const predariProfil = Math.max(
+    0,
+    Number(profilServer?.predariReusite ?? profil.predariReusite) || 0
+  );
 
   return (
     <section className={styles.page}>
@@ -611,6 +825,13 @@ export default function ContPage({
                   <IconShield size={13} />
                   <span>Membru activ</span>
                 </span>
+                {(areRatingProfil || predariProfil > 0) && (
+                  <span className={`${styles.trustBadge} ${styles.tabular}`}>
+                    {areRatingProfil
+                      ? `★ ${ratingProfilNum.toFixed(1)} · ${predariProfil} predări`
+                      : `${predariProfil} predări`}
+                  </span>
+                )}
               </div>
 
               <div className={styles.profileMeta}>
@@ -656,103 +877,182 @@ export default function ContPage({
 
         <AnimatePresence initial={false}>
           {editeazaProfil && (
-            <motion.form
-              className={styles.profileForm}
-              onSubmit={salveazaProfil}
-              noValidate
+            <motion.div
+              className={styles.profileEditPanel}
               initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.22, ease: EASE_EXPO }}
             >
-              <div className={styles.profileFormGrid}>
+              <form
+                className={styles.profileForm}
+                onSubmit={salveazaProfil}
+                noValidate
+              >
+                <div className={styles.profileFormGrid}>
+                  <label className={styles.field}>
+                    <span className={styles.fieldLabel}>Nume complet</span>
+                    <input
+                      type="text"
+                      value={profilDraft.nume}
+                      onChange={(e) =>
+                        setProfilDraft((prev) => ({ ...prev, nume: e.target.value }))
+                      }
+                      placeholder="Ex: Andrei Popescu"
+                      maxLength={80}
+                    />
+                  </label>
+
+                  <label className={styles.field}>
+                    <span className={styles.fieldLabel}>Oraș / Cartier</span>
+                    <input
+                      type="text"
+                      value={profilDraft.oras}
+                      onChange={(e) =>
+                        setProfilDraft((prev) => ({ ...prev, oras: e.target.value }))
+                      }
+                      placeholder="Ex: București, Sector 3"
+                      maxLength={80}
+                    />
+                  </label>
+
+                  <label className={styles.field}>
+                    <span className={styles.fieldLabel}>Telefon</span>
+                    <input
+                      type="tel"
+                      value={profilDraft.telefon}
+                      onChange={(e) =>
+                        setProfilDraft((prev) => ({ ...prev, telefon: e.target.value }))
+                      }
+                      placeholder="Ex: 0722 000 000"
+                      maxLength={24}
+                    />
+                  </label>
+
+                  <label className={styles.field}>
+                    <span className={styles.fieldLabel}>Adresă predare / livrare</span>
+                    <input
+                      type="text"
+                      value={profilDraft.adresa}
+                      onChange={(e) =>
+                        setProfilDraft((prev) => ({ ...prev, adresa: e.target.value }))
+                      }
+                      placeholder="Ex: Str. Exemplului nr. 12"
+                      maxLength={140}
+                    />
+                  </label>
+                </div>
+
                 <label className={styles.field}>
-                  <span className={styles.fieldLabel}>Nume complet</span>
+                  <span className={styles.fieldLabel}>Descriere scurtă (Bio)</span>
                   <input
                     type="text"
-                    value={profilDraft.nume}
+                    value={profilDraft.bio}
                     onChange={(e) =>
-                      setProfilDraft((prev) => ({ ...prev, nume: e.target.value }))
+                      setProfilDraft((prev) => ({ ...prev, bio: e.target.value }))
                     }
-                    placeholder="Ex: Andrei Popescu"
-                    maxLength={80}
+                    placeholder="Câteva cuvinte despre obiectele pe care le cauți sau le oferi..."
+                    maxLength={160}
                   />
                 </label>
 
-                <label className={styles.field}>
-                  <span className={styles.fieldLabel}>Oraș / Cartier</span>
-                  <input
-                    type="text"
-                    value={profilDraft.oras}
-                    onChange={(e) =>
-                      setProfilDraft((prev) => ({ ...prev, oras: e.target.value }))
-                    }
-                    placeholder="Ex: București, Sector 3"
-                    maxLength={80}
-                  />
-                </label>
+                {profilEroare && <p className="error">{profilEroare}</p>}
 
-                <label className={styles.field}>
-                  <span className={styles.fieldLabel}>Telefon</span>
-                  <input
-                    type="tel"
-                    value={profilDraft.telefon}
-                    onChange={(e) =>
-                      setProfilDraft((prev) => ({ ...prev, telefon: e.target.value }))
-                    }
-                    placeholder="Ex: 0722 000 000"
-                    maxLength={24}
-                  />
-                </label>
+                <div className={styles.profileFormFoot}>
+                  <span className={styles.profileFormNote}>
+                    Datele sunt salvate în contul tău și folosite automat la precompletarea formularului de Checkout.
+                  </span>
+                  <div className={styles.inlineBtns}>
+                    <button
+                      type="button"
+                      className={styles.secondaryBtn}
+                      onClick={anuleazaEditareProfil}
+                      disabled={salveazaProfilBusy}
+                    >
+                      Anulează
+                    </button>
+                    <button
+                      type="submit"
+                      className={`btn ${styles.actionBtn}`}
+                      disabled={salveazaProfilBusy}
+                    >
+                      <IconCheck size={15} />
+                      <span>
+                        {salveazaProfilBusy ? "Se salvează..." : "Salvează profilul"}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              </form>
 
-                <label className={styles.field}>
-                  <span className={styles.fieldLabel}>Adresă predare / livrare</span>
-                  <input
-                    type="text"
-                    value={profilDraft.adresa}
-                    onChange={(e) =>
-                      setProfilDraft((prev) => ({ ...prev, adresa: e.target.value }))
-                    }
-                    placeholder="Ex: Str. Exemplului nr. 12"
-                    maxLength={140}
-                  />
-                </label>
-              </div>
+              <form
+                className={styles.passwordSection}
+                onSubmit={handleSchimbaParola}
+                noValidate
+              >
+                <div className={styles.passwordHeader}>
+                  <span className={styles.passwordTitle}>
+                    Schimbă parola (opțional)
+                  </span>
+                </div>
+                <div className={styles.passwordGrid}>
+                  <label className={styles.field}>
+                    <span className={styles.fieldLabel}>Parola actuală</span>
+                    <input
+                      type="password"
+                      value={parolaVeche}
+                      onChange={(e) => setParolaVeche(e.target.value)}
+                      placeholder="Parola curentă"
+                      autoComplete="current-password"
+                    />
+                  </label>
 
-              <label className={styles.field}>
-                <span className={styles.fieldLabel}>Descriere scurtă (Bio)</span>
-                <input
-                  type="text"
-                  value={profilDraft.bio}
-                  onChange={(e) =>
-                    setProfilDraft((prev) => ({ ...prev, bio: e.target.value }))
-                  }
-                  placeholder="Câteva cuvinte despre obiectele pe care le cauți sau le oferi..."
-                  maxLength={160}
-                />
-              </label>
+                  <label className={styles.field}>
+                    <span className={styles.fieldLabel}>Parola nouă</span>
+                    <input
+                      type="password"
+                      value={parolaNoua}
+                      onChange={(e) => setParolaNoua(e.target.value)}
+                      placeholder="Minim 8 caractere"
+                      autoComplete="new-password"
+                    />
+                  </label>
 
-              {profilEroare && <p className="error">{profilEroare}</p>}
+                  <label className={styles.field}>
+                    <span className={styles.fieldLabel}>Confirmă parola nouă</span>
+                    <input
+                      type="password"
+                      value={parolaConfirm}
+                      onChange={(e) => setParolaConfirm(e.target.value)}
+                      placeholder="Repetă parola nouă"
+                      autoComplete="new-password"
+                    />
+                  </label>
+                </div>
 
-              <div className={styles.profileFormFoot}>
-                <span className={styles.profileFormNote}>
-                  Datele sunt păstrate local în browser și folosite la precompletarea formularului de Checkout.
-                </span>
-                <div className={styles.inlineBtns}>
+                {parolaEroare && (
+                  <p className="error" role="alert">
+                    {parolaEroare}
+                  </p>
+                )}
+                {parolaSucces && (
+                  <p className={styles.passwordSuccess} role="status">
+                    <IconCheck size={14} />
+                    <span>{parolaSucces}</span>
+                  </p>
+                )}
+
+                <div className={styles.passwordFoot}>
                   <button
-                    type="button"
+                    type="submit"
                     className={styles.secondaryBtn}
-                    onClick={anuleazaEditareProfil}
+                    disabled={schimbaParolaBusy}
                   >
-                    Anulează
-                  </button>
-                  <button type="submit" className={`btn ${styles.actionBtn}`}>
-                    <IconCheck size={15} />
-                    <span>Salvează profilul</span>
+                    {schimbaParolaBusy ? "Se actualizează..." : "Actualizează parola"}
                   </button>
                 </div>
-              </div>
-            </motion.form>
+              </form>
+            </motion.div>
           )}
         </AnimatePresence>
 
@@ -817,7 +1117,7 @@ export default function ContPage({
             focusedId={focusedId}
             onFocusChange={setFocusedId}
             favorite={favorite}
-            onOpenProdus={(prod) => navigate(`/produse/${prod.id}`)}
+            onOpenProdus={(prod) => navigate(linkProdusCont(prod))}
             onAdaugaInCos={onAdaugaInCos}
             onToggleFavorite={onToggleFavorite}
             onToggleGata={handleToggleGata}
@@ -943,7 +1243,7 @@ export default function ContPage({
                                 >
                                   <div className={styles.receiptItemInfo}>
                                     <Link
-                                      to={`/produse/${item.id}`}
+                                      to={linkProdusCont(item)}
                                       className={styles.itemTitleLink}
                                     >
                                       {item.titlu}
@@ -952,18 +1252,28 @@ export default function ContPage({
                                       × {item.cantitate} • {item.pret ?? "Gratuit"}
                                     </span>
                                   </div>
-                                  <button
-                                    type="button"
-                                    className={
-                                      focused
-                                        ? `${styles.showcaseBtn} ${styles.showcaseBtnActive}`
-                                        : styles.showcaseBtn
-                                    }
-                                    onClick={() => handleFocusInShowcase(item.id, "comenzi")}
-                                  >
-                                    <IconEye size={14} />
-                                    <span>În vitrină</span>
-                                  </button>
+                                  <div className={styles.receiptItemActions}>
+                                    {item.id && (
+                                      <Link
+                                        to={linkProdusCont(item, "#recenzii")}
+                                        className={styles.reviewOrderLink}
+                                      >
+                                        Lasă o recenzie →
+                                      </Link>
+                                    )}
+                                    <button
+                                      type="button"
+                                      className={
+                                        focused
+                                          ? `${styles.showcaseBtn} ${styles.showcaseBtnActive}`
+                                          : styles.showcaseBtn
+                                      }
+                                      onClick={() => handleFocusInShowcase(item.id, "comenzi")}
+                                    >
+                                      <IconEye size={14} />
+                                      <span>În vitrină</span>
+                                    </button>
+                                  </div>
                                 </li>
                               );
                             })}
@@ -1028,7 +1338,7 @@ export default function ContPage({
                             <div className={styles.favCardLayout}>
                               {p.imagine && (
                                 <Link
-                                  to={`/produse/${p.id}`}
+                                  to={linkProdusCont(p)}
                                   className={styles.thumbWrap}
                                   aria-label={`Deschide ${p.titlu}`}
                                 >
@@ -1054,11 +1364,11 @@ export default function ContPage({
                                     )}
                                   </div>
                                   <strong className={`${styles.priceVal} ${styles.tabular}`}>
-                                    {p.pret ?? "Gratuit"}
+                                    {obtinePretAfisat(p)}
                                   </strong>
                                 </div>
 
-                                <Link to={`/produse/${p.id}`} className={styles.itemTitleLink}>
+                                <Link to={linkProdusCont(p)} className={styles.itemTitleLink}>
                                   {p.titlu}
                                 </Link>
 
@@ -1164,11 +1474,11 @@ export default function ContPage({
                                   <span>{ramas} rămase</span>
                                 </span>
                                 <strong className={`${styles.priceVal} ${styles.tabular}`}>
-                                  {p.pret ?? "Gratuit"}
+                                  {obtinePretAfisat(p)}
                                 </strong>
                               </div>
 
-                              <Link to={`/produse/${p.id}`} className={styles.itemTitleLink}>
+                              <Link to={linkProdusCont(p)} className={styles.itemTitleLink}>
                                 {p.titlu}
                               </Link>
 
@@ -1178,10 +1488,10 @@ export default function ContPage({
                                     <span>Interval: {p.rezervare.interval}</span>
                                   </span>
                                 )}
-                                {p.rezervare?.locatie && (
+                                {(p.rezervare?.loc || p.rezervare?.locatie) && (
                                   <span className={styles.metaChip}>
                                     <IconMapPin size={13} />
-                                    <span>{p.rezervare.locatie}</span>
+                                    <span>{p.rezervare?.loc || p.rezervare?.locatie}</span>
                                   </span>
                                 )}
                               </div>
@@ -1201,7 +1511,7 @@ export default function ContPage({
                                 </button>
 
                                 <Link
-                                  to={`/produse/${p.id}`}
+                                  to={linkProdusCont(p)}
                                   className={styles.secondaryBtn}
                                 >
                                   <span>Vezi anunțul</span>
@@ -1423,12 +1733,29 @@ export default function ContPage({
                                     <span className={styles.fieldLabel}>Categorie</span>
                                     <select
                                       value={editForm.eticheta}
-                                      onChange={(e) =>
-                                        setEditForm((prev) => ({
-                                          ...prev,
-                                          eticheta: e.target.value,
-                                        }))
-                                      }
+                                      onChange={(e) => {
+                                        const nextEticheta = e.target.value;
+                                        setEditForm((prev) => {
+                                          let nextPret;
+                                          if (nextEticheta === "Donatie") {
+                                            nextPret = "Gratuit";
+                                          } else if (nextEticheta === "Schimb") {
+                                            nextPret = "Schimb";
+                                          } else {
+                                            const m = String(prev.pret).match(
+                                              /(\d+(?:[.,]\d+)?)/
+                                            );
+                                            nextPret = m
+                                              ? m[1].replace(",", ".")
+                                              : "";
+                                          }
+                                          return {
+                                            ...prev,
+                                            eticheta: nextEticheta,
+                                            pret: nextPret,
+                                          };
+                                        });
+                                      }}
                                     >
                                       {ETICHETE.map((et) => (
                                         <option key={et.value} value={et.value}>
@@ -1439,24 +1766,45 @@ export default function ContPage({
                                   </label>
 
                                   <label className={styles.field}>
-                                    <span className={styles.fieldLabel}>Preț</span>
-                                    <input
-                                      type="text"
-                                      value={editForm.pret}
-                                      onChange={(e) =>
-                                        setEditForm((prev) => ({
-                                          ...prev,
-                                          pret: e.target.value,
-                                        }))
-                                      }
-                                      placeholder="Ex: 150 RON / Gratuit"
-                                    />
+                                    <span className={styles.fieldLabel}>
+                                      {editForm.eticheta === "Vanzare"
+                                        ? "Preț (RON)"
+                                        : "Preț"}
+                                    </span>
+                                    {editForm.eticheta === "Vanzare" ? (
+                                      <input
+                                        type="number"
+                                        min="0"
+                                        step="any"
+                                        maxLength={50}
+                                        value={editForm.pret}
+                                        onChange={(e) =>
+                                          setEditForm((prev) => ({
+                                            ...prev,
+                                            pret: e.target.value,
+                                          }))
+                                        }
+                                        placeholder="Ex: 150"
+                                      />
+                                    ) : (
+                                      <input
+                                        type="text"
+                                        maxLength={50}
+                                        value={
+                                          editForm.eticheta === "Donatie"
+                                            ? "Gratuit"
+                                            : "Schimb"
+                                        }
+                                        readOnly
+                                      />
+                                    )}
                                   </label>
 
                                   <label className={styles.field}>
                                     <span className={styles.fieldLabel}>Zonă</span>
                                     <input
                                       type="text"
+                                      maxLength={120}
                                       value={editForm.zona}
                                       onChange={(e) =>
                                         setEditForm((prev) => ({
@@ -1525,11 +1873,11 @@ export default function ContPage({
                                     </span>
                                   </div>
                                   <strong className={`${styles.priceVal} ${styles.tabular}`}>
-                                    {p.pret ?? "Gratuit"}
+                                    {obtinePretAfisat(p)}
                                   </strong>
                                 </div>
 
-                                <Link to={`/produse/${p.id}`} className={styles.itemTitleLink}>
+                                <Link to={urlProdus(p)} className={styles.itemTitleLink}>
                                   {p.titlu}
                                 </Link>
 

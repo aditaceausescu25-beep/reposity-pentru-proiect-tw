@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useScroll, useSpring } from "framer-motion";
 import { useAuth } from "../auth/AuthContext.jsx";
 import ComparaBar from "./ComparaBar.jsx";
 import CommandPalette from "./CommandPalette.jsx";
+import NotificationBell from "./NotificationBell.jsx";
 import SmoothScroll from "./SmoothScroll.jsx";
 import {
   IconArrowRight,
@@ -37,6 +38,10 @@ export default function Layout({
   numarNecititeConversatii = 0,
   notificareCos,
   onInchideNotificare,
+  notificari = [],
+  onMarkNotificareCitita,
+  onMarkToateNotificarileCitite,
+  onDeleteNotificare,
   compara = [],
   onScoateDinCompara,
   onGolesteCompara,
@@ -99,7 +104,7 @@ export default function Layout({
     location.pathname === "/cos" ||
     location.pathname === "/cont" ||
     location.pathname === "/despre";
-  const areCompara = !esteStart && compara.length > 0;
+  const areCompara = Boolean(user && !esteStart && compara.length > 0);
   const arataProgresGlobal = !esteStart && !location.pathname.startsWith("/produse/");
 
   return (
@@ -131,6 +136,7 @@ export default function Layout({
               : styles.headerWrap
           }
           aria-hidden={esteStart ? true : undefined}
+          inert={esteStart || undefined}
         >
           <div
             className={
@@ -219,6 +225,13 @@ export default function Layout({
                     {numarProduseCos}
                   </motion.span>
                 </NavLink>
+
+                <NotificationBell
+                  notificari={notificari}
+                  onMarkRead={onMarkNotificareCitita}
+                  onMarkAllRead={onMarkToateNotificarileCitite}
+                  onDelete={onDeleteNotificare}
+                />
 
                 <span className={styles.userBadge} title={user.email}>
                   {user.nume}
@@ -325,7 +338,7 @@ export default function Layout({
         </motion.div>
       </main>
 
-      {!esteStart && (
+      {Boolean(user && !esteStart) && (
         <ComparaBar
           compara={compara}
           onScoate={onScoateDinCompara}

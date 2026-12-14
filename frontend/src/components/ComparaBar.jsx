@@ -7,6 +7,8 @@ import {
   SPRING_SNAPPY,
   calculeazaImpactEco,
   estimeazaSpecificatii3D,
+  obtinePretAfisat,
+  urlProdus,
 } from "../constants.js";
 import {
   IconCart,
@@ -27,16 +29,24 @@ export default function ComparaBar({
 }) {
   const [deschis, setDeschis] = useState(false);
 
+  const areProduse = Boolean(compara && compara.length > 0);
+  const modalDeschis = deschis && Boolean(compara && compara.length >= 2);
+
   useEffect(() => {
-    if (!deschis) return;
+    if (!modalDeschis) return;
     function handleKey(e) {
       if (e.key === "Escape") setDeschis(false);
     }
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, [deschis]);
+  }, [modalDeschis]);
 
-  const areProduse = Boolean(compara && compara.length > 0);
+  function handleScoateProdus(id) {
+    if (!compara || compara.length <= 2) {
+      setDeschis(false);
+    }
+    onScoate(id);
+  }
 
   return (
     <>
@@ -74,7 +84,7 @@ export default function ComparaBar({
                     <button
                       type="button"
                       className={styles.chipRemove}
-                      onClick={() => onScoate(item.id)}
+                      onClick={() => handleScoateProdus(item.id)}
                       aria-label={`Scoate ${item.titlu} din comparație`}
                     >
                       <IconClose size={13} />
@@ -111,7 +121,7 @@ export default function ComparaBar({
       </AnimatePresence>
 
       <AnimatePresence>
-        {areProduse && deschis && (
+        {areProduse && modalDeschis && (
           <motion.div
             className={styles.backdrop}
             onClick={() => setDeschis(false)}
@@ -187,7 +197,7 @@ export default function ComparaBar({
                           </span>
                         </div>
                         <Link
-                          to={`/produse/${item.id}`}
+                          to={urlProdus(item)}
                           className={styles.colTitle}
                           onClick={() => setDeschis(false)}
                         >
@@ -197,7 +207,7 @@ export default function ComparaBar({
 
                       <div className={styles.priceRow}>
                         <strong className={styles.strongCell}>
-                          {item.pret ?? "-"}
+                          {obtinePretAfisat(item)}
                         </strong>
                         <span className={styles.ecoCell}>
                           <IconLeaf size={14} />
@@ -256,7 +266,7 @@ export default function ComparaBar({
                         <button
                           type="button"
                           className="btn-danger"
-                          onClick={() => onScoate(item.id)}
+                          onClick={() => handleScoateProdus(item.id)}
                         >
                           Elimină
                         </button>

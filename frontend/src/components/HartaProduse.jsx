@@ -221,6 +221,7 @@ export default function HartaProduse({ produse, onAdaugaInCos }) {
     const map = {};
     for (const produs of produse) {
       const key = detecteazaJudet(produs.zona);
+      if (!key) continue;
       if (!map[key]) map[key] = [];
       map[key].push(produs);
     }
@@ -238,7 +239,8 @@ export default function HartaProduse({ produse, onAdaugaInCos }) {
   const produsSelectat =
     produse.find((p) => p.id === selectatId) ?? produse[0];
   const judetActivKey = detecteazaJudet(produsSelectat.zona);
-  const produseInJudetActiv = grupatePeJudet[judetActivKey] ?? [produsSelectat];
+  const produseInJudetActiv =
+    (judetActivKey && grupatePeJudet[judetActivKey]) || [produsSelectat];
   const ecoSelectat = calculeazaImpactEco(produsSelectat);
 
   const judetHoverInfo = hoverJudet

@@ -184,6 +184,68 @@
   height: 100%;
 }
 
+/* Etichete 3D de dimensiuni proiectate pe produs în modul Scară 1:1 (60fps via translate3d) */
+.dimLabelsOverlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  overflow: hidden;
+}
+
+.dimLabelPill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  transform: translate3d(-9999px, -9999px, 0);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--glass-bg);
+  border: 1px solid color-mix(in srgb, var(--accent) 46%, var(--glass-border));
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--text);
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow:
+    0 4px 14px rgba(0, 0, 0, 0.16),
+    inset 0 1px 0 var(--inner-highlight);
+  transition: opacity 0.16s ease;
+  will-change: transform;
+}
+
+.dimAxisTag {
+  color: var(--accent);
+  font-weight: 800;
+}
+
+.dimValue {
+  color: var(--text);
+}
+
+.dimLabelRef {
+  font-family: var(--font-sans);
+  border-color: color-mix(in srgb, var(--accent) 56%, var(--border));
+}
+
+.dimRefDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex-shrink: 0;
+}
+
 /* Pin-uri 3D de inspecție proiectate pe ecran (60fps via translate3d) */
 .pinsOverlay {
   position: absolute;
@@ -749,6 +811,39 @@
   color: var(--pill-active-text);
 }
 
+.keyBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 5px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 0.66rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.refPill:hover:not(.refPillActive) .keyBadge {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  color: var(--accent);
+}
+
+.refPillActive .keyBadge {
+  background: color-mix(in srgb, var(--pill-active-text) 16%, transparent);
+  border-color: color-mix(in srgb, var(--pill-active-text) 28%, transparent);
+  color: var(--pill-active-text);
+}
+
 .inspectSubRow {
   width: 100%;
   display: flex;
@@ -822,7 +917,7 @@
 /* Miniaturi galerie în modul Fotografii */
 .thumbStrip {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
   gap: 10px;
 }
 
@@ -958,6 +1053,11 @@
     max-width: 100%;
     font-size: 0.72rem;
     padding: 6px 10px;
+  }
+
+  .dimLabelPill {
+    font-size: 0.64rem;
+    padding: 2px 7px;
   }
 
   .inspectCard {

@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import MascotPhone3D from "../components/MascotPhone3D.jsx";
+import SafeMidpointMap from "../components/SafeMidpointMap.jsx";
+import { useAuth } from "../auth/AuthContext.jsx";
 import {
   IconArrowLeft,
   IconArrowRight,
@@ -14,7 +16,7 @@ import {
   IconSearch,
   IconSparkles,
 } from "../components/Icons.jsx";
-import { EASE_EXPO, SPRING_SNAPPY } from "../constants.js";
+import { EASE_EXPO, SPRING_SNAPPY, urlProdus } from "../constants.js";
 import { curataNumeParticipant } from "../utils/barterChains.js";
 import styles from "./ConversatiiPage.module.css";
 
@@ -196,11 +198,13 @@ function planificaRaspunsuriTriunghi(
 }
 
 export default function ConversatiiPage({
+  profil = null,
   conversatii = [],
   onTrimiteMesaj,
   onMarcheazaCitita,
   onActualizeazaTriunghi,
 }) {
+  const { user } = useAuth();
   const location = useLocation();
   const prefersReduced = useReducedMotion();
 
@@ -216,11 +220,11 @@ export default function ConversatiiPage({
     () => location.state?.convId ?? null
   );
   const [mesajInput, setMesajInput] = useState("");
-  const [typingConvId, setTypingConvId] = useState(null);
-  const [typingAuthor, setTypingAuthor] = useState("");
+  const [typingByConv, setTypingByConv] = useState({});
   const [contraDeschis, setContraDeschis] = useState(false);
   const [contraRol, setContraRol] = useState("B");
   const [contraText, setContraText] = useState("");
+  const [midpointDeschis, setMidpointDeschis] = useState(false);
   const [oraTelefon, setOraTelefon] = useState(() => formatOraTelefon());
 
   const messagesRef = useRef(null);
@@ -279,6 +283,17 @@ export default function ConversatiiPage({
     [conversatii, convActivaId]
   );
 
+  const convActivaKey = convActiva?.id ?? null;
+  const convActivaNecitite = convActiva?.necitite || 0;
+
+  useEffect(() => {
+    if (convActivaKey && convActivaNecitite > 0) {
+      onMarcheazaCitita?.(convActivaKey);
+    }
+  }, [convActivaKey, convActivaNecitite, onMarcheazaCitita]);
+
+  const esteChatReal = Boolean(convActiva?.peerUserId);
+
   const totalNecitite = useMemo(
     () => conversatii.reduce((sum, c) => sum + (c.necitite || 0), 0),
     [conversatii]
@@ -301,7 +316,13 @@ export default function ConversatiiPage({
     });
   }, [conversatii, cautare]);
 
-  const esteScrie = Boolean(convActiva && typingConvId === convActiva.id);
+  const esteScrie = Boolean(
+    convActiva && Object.prototype.hasOwnProperty.call(typingByConv, convActiva.id)
+  );
+  const typingAuthor =
+    convActiva && Object.prototype.hasOwnProperty.call(typingByConv, convActiva.id)
+      ? typingByConv[convActiva.id]
+      : "";
   const nrMesajeActive = convActiva?.mesaje?.length ?? 0;
 
   // Auto-scroll smoothly to latest message inside the phone thread
@@ -330,9 +351,11 @@ export default function ConversatiiPage({
 
   function deschideConversatie(conv) {
     setConvActivaId(conv.id);
+    setMesajInput("");
     setContraDeschis(false);
     setContraText("");
     setContraRol("B");
+    setMidpointDeschis(false);
     onMarcheazaCitita?.(conv.id);
     setReactKey((k) => k + 1);
   }
@@ -341,6 +364,7 @@ export default function ConversatiiPage({
     setConvActivaId(null);
     setContraDeschis(false);
     setContraText("");
+    setMidpointDeschis(false);
   }
 
   const programeazaRaspunsuriTriunghi = useCallback(
@@ -359,8 +383,7 @@ export default function ConversatiiPage({
         esteContraOferta
       );
 
-      setTypingConvId(targetConvId);
-      setTypingAuthor(plan.autorB);
+      setTypingByConv((prev) => ({ ...prev, [targetConvId]: plan.autorB }));
 
       const timerB = window.setTimeout(() => {
         removeConvTimer(targetConvId, timerB);
@@ -381,9 +404,9 @@ export default function ConversatiiPage({
             finalizat: participanti.every((p) => p.status === "confirmat"),
           };
         });
+        setTypingByConv((prev) => ({ ...prev, [targetConvId]: plan.autorC }));
         if (activeConvIdRef.current === targetConvId) {
           onMarcheazaCitita?.(targetConvId);
-          setTypingAuthor(plan.autorC);
         }
         setReactKey((k) => k + 1);
       }, 900);
@@ -409,9 +432,15 @@ export default function ConversatiiPage({
         });
         if (activeConvIdRef.current === targetConvId) {
           onMarcheazaCitita?.(targetConvId);
-          setTypingAuthor("");
         }
-        setTypingConvId((curr) => (curr === targetConvId ? null : curr));
+        setTypingByConv((prev) => {
+          if (!Object.prototype.hasOwnProperty.call(prev, targetConvId)) {
+            return prev;
+          }
+          const next = { ...prev };
+          delete next[targetConvId];
+          return next;
+        });
         setReactKey((k) => k + 1);
       }, 2100);
 
@@ -467,16 +496,23 @@ export default function ConversatiiPage({
     const snapshotConv = convActiva;
     const targetConvId = snapshotConv.id;
     const targetProdusId = snapshotConv.produsId;
+    const esteP2PReal = Boolean(snapshotConv.peerUserId);
 
     onTrimiteMesaj?.({
       convId: targetConvId,
+      ...(esteP2PReal ? { peerUserId: snapshotConv.peerUserId } : {}),
       produsId: targetProdusId,
       text: textCurat,
       expeditor: "eu",
+      ...(esteP2PReal && user?.nume ? { autorMesaj: user.nume } : {}),
     });
 
     setMesajInput("");
     setReactKey((k) => k + 1);
+
+    if (esteP2PReal) {
+      return;
+    }
 
     if (snapshotConv.barterChain) {
       autoRepliedChainsRef.current.add(targetConvId);
@@ -491,8 +527,7 @@ export default function ConversatiiPage({
     }
 
     clearConvTimers(targetConvId);
-    setTypingConvId(targetConvId);
-    setTypingAuthor("");
+    setTypingByConv((prev) => ({ ...prev, [targetConvId]: "" }));
 
     const timerId = window.setTimeout(() => {
       removeConvTimer(targetConvId, timerId);
@@ -506,7 +541,14 @@ export default function ConversatiiPage({
       if (activeConvIdRef.current === targetConvId) {
         onMarcheazaCitita?.(targetConvId);
       }
-      setTypingConvId((curr) => (curr === targetConvId ? null : curr));
+      setTypingByConv((prev) => {
+        if (!Object.prototype.hasOwnProperty.call(prev, targetConvId)) {
+          return prev;
+        }
+        const next = { ...prev };
+        delete next[targetConvId];
+        return next;
+      });
       setReactKey((k) => k + 1);
     }, 1100);
 
@@ -613,6 +655,9 @@ export default function ConversatiiPage({
         ? "Toți 3 au confirmat schimbul! Puteți stabili predarea."
         : `Coordonezi un schimb în 3 persoane pentru „${convActiva.produsTitlu}”.`;
     }
+    if (convActiva?.peerUserId) {
+      return `Mesagerie reală cu ${convActiva.vanzator} despre „${convActiva.produsTitlu}” — mesajele noi apar automat.`;
+    }
     if (convActiva) {
       return `Vorbești acum cu ${convActiva.vanzator} despre „${convActiva.produsTitlu}”.`;
     }
@@ -687,7 +732,7 @@ export default function ConversatiiPage({
             <span className={styles.mascotTipText}>
               <IconSparkles size={15} />
               <span>
-                <strong>Sfat:</strong> Mișcă cursorul sau apasă pe omulețul 3D — toate mesajele se salvează automat local.
+                <strong>Sfat:</strong> Mișcă cursorul sau apasă pe omulețul 3D — toate mesajele se salvează automat pe contul tău.
               </span>
             </span>
             <Link to="/produse" className={styles.exploreLink}>
@@ -906,8 +951,15 @@ export default function ConversatiiPage({
 
                                   <span className={styles.convBody}>
                                     <span className={styles.convRowTop}>
-                                      <span className={styles.convSeller}>
-                                        {titluInbox}
+                                      <span className={styles.convSellerGroup}>
+                                        <span className={styles.convSeller}>
+                                          {titluInbox}
+                                        </span>
+                                        {Boolean(conv.peerUserId) && (
+                                          <span className={styles.realChatPill}>
+                                            Chat real
+                                          </span>
+                                        )}
                                       </span>
                                       <span className={styles.convTime}>
                                         {ultimul?.ora || "Acum"}
@@ -1000,9 +1052,16 @@ export default function ConversatiiPage({
                           </span>
 
                           <div className={styles.chatPersonInfo}>
-                            <span className={styles.chatSellerName}>
-                              {titluChatActiv}
-                            </span>
+                            <div className={styles.chatSellerRow}>
+                              <span className={styles.chatSellerName}>
+                                {titluChatActiv}
+                              </span>
+                              {esteChatReal && (
+                                <span className={styles.realChatBadge}>
+                                  Chat real
+                                </span>
+                              )}
+                            </div>
                             <span className={styles.chatOnlineStatus}>
                               <span className={styles.chatOnlineDot} aria-hidden="true" />
                               <span>
@@ -1010,13 +1069,49 @@ export default function ConversatiiPage({
                                   ? typingAuthor
                                     ? `${typingAuthor} scrie...`
                                     : "scrie..."
-                                  : convActiva.barterChain
-                                    ? "Schimb în 3 persoane"
-                                    : "Activ în comunitate"}
+                                  : esteChatReal
+                                    ? "Mesagerie directă în timp real"
+                                    : convActiva.barterChain
+                                      ? "Schimb în 3 persoane"
+                                      : "Activ în comunitate"}
                               </span>
                             </span>
                           </div>
+
+                          <button
+                            type="button"
+                            className={
+                              midpointDeschis
+                                ? `${styles.midpointToggleBtn} ${styles.midpointToggleBtnActive}`
+                                : styles.midpointToggleBtn
+                            }
+                            onClick={() => setMidpointDeschis((prev) => !prev)}
+                            aria-expanded={midpointDeschis}
+                            title="Calculează un punct de întâlnire la jumătatea drumului"
+                          >
+                            <IconMapPin size={13} />
+                            <span>Întâlnire</span>
+                          </button>
                         </div>
+
+                        {midpointDeschis && (
+                          <div
+                            className={styles.midpointPanel}
+                            data-lenis-prevent
+                          >
+                            <SafeMidpointMap
+                              zonaAnunt={convActiva.produsZona}
+                              zonaInitialaUtilizator={profil?.oras || ""}
+                              compact
+                              onSelectMidpoint={(pt) => {
+                                trimiteMesajCurent(
+                                  `Propun punct de întâlnire la jumătatea drumului: ${pt.label} (~${pt.distantaKm} km între noi).`
+                                );
+                                setMidpointDeschis(false);
+                              }}
+                            />
+                          </div>
+                        )}
 
                         {/* Linked Product Quick Strip sau Bandă Aerisită Schimb în 3 */}
                         {convActiva.barterChain ? (
@@ -1165,7 +1260,9 @@ export default function ConversatiiPage({
                             {convActiva.produsId !== null &&
                               convActiva.produsId !== undefined && (
                                 <Link
-                                  to={`/produse/${convActiva.produsId}`}
+                                  to={urlProdus(convActiva.produsId, {
+                                    fortaComunitate: true,
+                                  })}
                                   className={styles.productQuickLink}
                                 >
                                   <span>Vezi produsul</span>
@@ -1185,9 +1282,11 @@ export default function ConversatiiPage({
                           aria-label={`Conversație cu ${titluChatActiv}`}
                         >
                           <span className={styles.threadNotice}>
-                            {convActiva.barterChain
-                              ? "Discuție de grup · Schimb în 3 persoane"
-                              : "Conversație salvată în Târg Local"}
+                            {esteChatReal
+                              ? "Chat real între conturi · sincronizat în MariaDB"
+                              : convActiva.barterChain
+                                ? "Discuție de grup · Schimb în 3 persoane"
+                                : "Conversație salvată în Târg Local"}
                           </span>
 
                           {(convActiva.mesaje || []).map((msg) => {

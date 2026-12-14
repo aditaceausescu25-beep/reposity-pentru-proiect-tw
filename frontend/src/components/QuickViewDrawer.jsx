@@ -8,6 +8,7 @@ import {
   calculeazaImpactEco,
   formatTimpRamas,
   obtineGalerie,
+  urlProdus,
 } from "../constants.js";
 import {
   IconArrowRight,
@@ -33,8 +34,18 @@ export default function QuickViewDrawer({
   acum,
 }) {
   const closeBtnRef = useRef(null);
+  const adaugatTimerRef = useRef(null);
   const [selectieFoto, setSelectieFoto] = useState({ prodId: null, idx: 0 });
-  const [adaugat, setAdaugat] = useState(false);
+  const [adaugatProdId, setAdaugatProdId] = useState(null);
+
+  useEffect(() => {
+    return () => {
+      if (adaugatTimerRef.current) {
+        clearTimeout(adaugatTimerRef.current);
+        adaugatTimerRef.current = null;
+      }
+    };
+  }, [produs?.id]);
 
   useEffect(() => {
     if (!produs) return;
@@ -62,11 +73,18 @@ export default function QuickViewDrawer({
     : "";
   const esteRezervat = Boolean(timpRezervare) && !produs?.gata;
 
+  const adaugat = Boolean(produs && adaugatProdId === produs.id);
+
   function handleAdauga() {
     if (!produs || produs.gata) return;
+    const currentId = produs.id;
     onAdaugaInCos(produs);
-    setAdaugat(true);
-    setTimeout(() => setAdaugat(false), 1100);
+    setAdaugatProdId(currentId);
+    if (adaugatTimerRef.current) clearTimeout(adaugatTimerRef.current);
+    adaugatTimerRef.current = setTimeout(() => {
+      setAdaugatProdId((curr) => (curr === currentId ? null : curr));
+      adaugatTimerRef.current = null;
+    }, 1100);
   }
 
   return (
@@ -246,7 +264,7 @@ export default function QuickViewDrawer({
               </div>
 
               <Link
-                to={`/produse/${produs.id}`}
+                to={urlProdus(produs)}
                 className={styles.fullLink}
                 onClick={onInchide}
               >

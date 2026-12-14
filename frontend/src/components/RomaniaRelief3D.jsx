@@ -800,6 +800,7 @@ export default function RomaniaRelief3D({
   const stageRef = useRef(null);
   const prefersReduced = useReducedMotion();
   const [hasWebGL] = useState(() => areSuportWebGL());
+  const [webglFailed, setWebglFailed] = useState(false);
 
   const [hoveredKey, setHoveredKey] = useState(null);
   const [selectedKey, setSelectedKey] = useState(null);
@@ -821,6 +822,7 @@ export default function RomaniaRelief3D({
       const eco = calculeazaImpactEco(p);
       const co2 = eco?.co2Kg ?? 12;
       totalCo2 += co2;
+      if (!key) continue;
 
       if (!byCounty.has(key)) {
         byCounty.set(key, {
@@ -890,7 +892,7 @@ export default function RomaniaRelief3D({
      Scena Three.js — un singur WebGLRenderer, RoomEnvironment, 60fps
      ========================================================================== */
   useEffect(() => {
-    if (!hasWebGL) return undefined;
+    if (!hasWebGL || webglFailed) return undefined;
     const mountEl = stageRef.current;
     const observeEl = containerRef.current;
     if (!mountEl || !observeEl) return undefined;
@@ -923,11 +925,17 @@ export default function RomaniaRelief3D({
     };
     updateCameraFraming(width, height);
 
-    const renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      alpha: true,
-      powerPreference: "high-performance",
-    });
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+        powerPreference: "high-performance",
+      });
+    } catch {
+      queueMicrotask(() => setWebglFailed(true));
+      return undefined;
+    }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(width, height, false);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -1809,7 +1817,7 @@ export default function RomaniaRelief3D({
         mountEl.removeChild(canvasEl);
       }
     };
-  }, [hasWebGL, counties]);
+  }, [hasWebGL, webglFailed, counties]);
 
   // Date pentru overlay-ul ancorat jos (județ selectat/hover-uit sau sumar național)
   const activeKey = hoveredKey ?? selectedKey;
@@ -1825,7 +1833,7 @@ export default function RomaniaRelief3D({
   /* ==========================================================================
      Fallback curat fără WebGL — listă compactă cu contoare tabular-nums
      ========================================================================== */
-  if (!hasWebGL) {
+  if (!hasWebGL || webglFailed) {
     return (
       <div className={styles.fallbackCard} role="region" aria-label="Rețeaua națională Târg Local">
         <div className={styles.fallbackHeader}>
@@ -1978,7 +1986,9 @@ export default function RomaniaRelief3D({
                     <motion.button
                       type="button"
                       className={`btn ${styles.exploreBtn}`}
-                      onClick={() => onExploreProduse(activeMeta.key)}
+                      onClick={() =>
+                        onExploreProduse(activeCount > 0 ? activeMeta.key : null)
+                      }
                       whileTap={prefersReduced ? undefined : { scale: 0.96 }}
                       transition={SPRING_SNAPPY}
                     >

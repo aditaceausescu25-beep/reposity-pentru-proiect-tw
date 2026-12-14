@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   EASE_EXPO,
@@ -11,7 +11,69 @@ import { decupeazaObiectCuAI } from "../utils/removeBackgroundAI.js";
 import styles from "./ProdusForm.module.css";
 
 const TITLU_MAX = 100;
-const MAX_UPLOAD_DIM = 480;
+const MAX_UPLOAD_DIM = 1100;
+const MAX_IMAGINI = 4;
+const MAX_DATA_URL_LEN = 435000;
+
+function creeazaCanvasScalat(srcCanvas, maxDim, fillBg = null) {
+  const w = srcCanvas.width;
+  const h = srcCanvas.height;
+  const scale = Math.min(1, maxDim / Math.max(w, h, 1));
+  const dw = Math.max(1, Math.round(w * scale));
+  const dh = Math.max(1, Math.round(h * scale));
+  const out = document.createElement("canvas");
+  out.width = dw;
+  out.height = dh;
+  const octx = out.getContext("2d");
+  if (!octx) return srcCanvas;
+  if (fillBg) {
+    octx.fillStyle = fillBg;
+    octx.fillRect(0, 0, dw, dh);
+  }
+  octx.drawImage(srcCanvas, 0, 0, dw, dh);
+  return out;
+}
+
+function comprimaJpegInLimita(canvas, hadAlpha) {
+  const bg = hadAlpha ? "#ffffff" : null;
+  const baseCanvas = hadAlpha
+    ? creeazaCanvasScalat(canvas, Math.max(canvas.width, canvas.height), bg)
+    : canvas;
+  const etape = [
+    { maxDim: Math.max(baseCanvas.width, baseCanvas.height), qualities: [0.82, 0.68, 0.54] },
+    { maxDim: 820, qualities: [0.76, 0.62, 0.5] },
+    { maxDim: 640, qualities: [0.7, 0.56, 0.44] },
+    { maxDim: 480, qualities: [0.52, 0.4] },
+  ];
+
+  let dataUrl = "";
+  for (const etapa of etape) {
+    const targetCanvas =
+      Math.max(baseCanvas.width, baseCanvas.height) > etapa.maxDim
+        ? creeazaCanvasScalat(baseCanvas, etapa.maxDim, bg)
+        : baseCanvas;
+    for (const quality of etapa.qualities) {
+      dataUrl = targetCanvas.toDataURL("image/jpeg", quality);
+      if (dataUrl.length <= MAX_DATA_URL_LEN) {
+        return dataUrl;
+      }
+    }
+  }
+  return dataUrl;
+}
+
+function areTransparentaCanvas(ctx, w, h) {
+  try {
+    const data = ctx.getImageData(0, 0, w, h).data;
+    const step = Math.max(4, Math.floor((w * h) / 2500)) * 4;
+    for (let i = 3; i < data.length; i += step) {
+      if (data[i] < 250) return true;
+    }
+  } catch {
+    return false;
+  }
+  return false;
+}
 
 function comprimaImagineFisier(file) {
   return new Promise((resolve, reject) => {
@@ -39,13 +101,28 @@ function comprimaImagineFisier(file) {
           return;
         }
         ctx.drawImage(img, 0, 0, dw, dh);
-        const estePng = file.type === "image/png" || file.type === "image/webp";
-        let dataUrl = estePng
-          ? canvas.toDataURL("image/png")
-          : canvas.toDataURL("image/jpeg", 0.82);
-        // Dacă PNG-ul e prea mare pentru baza de date, convertim curat la JPEG
-        if (dataUrl.length > 380000) {
-          dataUrl = canvas.toDataURL("image/jpeg", 0.8);
+        const poateFiTransparent =
+          file.type === "image/png" || file.type === "image/webp";
+        const areAlpha = poateFiTransparent && areTransparentaCanvas(ctx, dw, dh);
+
+        let dataUrl;
+        if (areAlpha) {
+          dataUrl = canvas.toDataURL("image/png");
+          if (dataUrl.length > MAX_DATA_URL_LEN) {
+            const pngSteps = [680, 520];
+            for (const maxDim of pngSteps) {
+              if (Math.max(dw, dh) > maxDim) {
+                const sc = creeazaCanvasScalat(canvas, maxDim);
+                dataUrl = sc.toDataURL("image/png");
+                if (dataUrl.length <= MAX_DATA_URL_LEN) break;
+              }
+            }
+          }
+          if (dataUrl.length > MAX_DATA_URL_LEN) {
+            dataUrl = comprimaJpegInLimita(canvas, true);
+          }
+        } else {
+          dataUrl = comprimaJpegInLimita(canvas, false);
         }
         resolve(dataUrl);
       };
@@ -53,6 +130,22 @@ function comprimaImagineFisier(file) {
     };
     reader.readAsDataURL(file);
   });
+}
+
+function initImagini(initial) {
+  const lista = [];
+  const principala =
+    typeof initial?.imagine === "string" ? initial.imagine.trim() : "";
+  if (principala) lista.push(principala);
+  if (Array.isArray(initial?.imagini)) {
+    for (const raw of initial.imagini) {
+      const curat = typeof raw === "string" ? raw.trim() : "";
+      if (curat && !lista.includes(curat) && lista.length < MAX_IMAGINI) {
+        lista.push(curat);
+      }
+    }
+  }
+  return lista;
 }
 
 const GOL = {
@@ -65,6 +158,7 @@ const GOL = {
   descriere: "",
   motivVanzare: "",
   imagine: "",
+  imagini: [],
 };
 
 // Folosit atât la adăugare (catalog), cât și la editare (pagina de detaliu).
@@ -90,46 +184,147 @@ export default function ProdusForm({
   const [zona, setZona] = useState(initial.zona ?? "");
   const [descriere, setDescriere] = useState(initial.descriere ?? "");
   const [motivVanzare, setMotivVanzare] = useState(initial.motivVanzare ?? "");
-  const [imagine, setImagine] = useState(initial.imagine ?? "");
+  const [imagini, setImagini] = useState(() => initImagini(initial));
+  const imaginePrincipala = imagini[0] ?? "";
+  const [antiRisipaActiv, setAntiRisipaActiv] = useState(
+    Boolean(initial?.pretDinamic?.activ)
+  );
+  const [intervalZile, setIntervalZile] = useState(
+    Number(initial?.pretDinamic?.intervalZile) || 7
+  );
+  const [procentScadere, setProcentScadere] = useState(
+    Number(initial?.pretDinamic?.procentScadere) || 10
+  );
+  const [devineDonatie, setDevineDonatie] = useState(
+    Boolean(initial?.pretDinamic?.devineDonatie)
+  );
   const [eroare, setEroare] = useState("");
   const [trimite, setTrimite] = useState(false);
   const [publicatRecent, setPublicatRecent] = useState(false);
   const [decupeazaAI, setDecupeazaAI] = useState(false);
   const [statusAI, setStatusAI] = useState("");
   const [decupatRecent, setDecupatRecent] = useState(false);
+  const publicatTimerRef = useRef(null);
+  const aiRunRef = useRef(0);
+
+  useEffect(() => {
+    return () => {
+      aiRunRef.current += 1;
+      if (publicatTimerRef.current) {
+        clearTimeout(publicatTimerRef.current);
+        publicatTimerRef.current = null;
+      }
+    };
+  }, []);
 
   async function handleFileUpload(e) {
-    const file = e.target.files?.[0];
+    const files = Array.from(e.target.files ?? []);
     e.target.value = "";
-    if (!file) return;
+    if (files.length === 0) return;
+
+    const existente = imagini.filter((u) => typeof u === "string" && u.trim());
+    const locuriLibere = MAX_IMAGINI - existente.length;
+    if (locuriLibere <= 0) {
+      setEroare(`Poți adăuga cel mult ${MAX_IMAGINI} fotografii per anunț.`);
+      return;
+    }
+
+    const deProcesat = files.slice(0, locuriLibere);
     try {
-      const dataUrl = await comprimaImagineFisier(file);
-      setImagine(dataUrl);
+      const procesate = await Promise.all(
+        deProcesat.map((file) => comprimaImagineFisier(file))
+      );
+      setImagini((prev) => {
+        const baza = prev.filter((u) => typeof u === "string" && u.trim());
+        const next = [...baza];
+        for (const url of procesate) {
+          if (url && !next.includes(url) && next.length < MAX_IMAGINI) {
+            next.push(url);
+          }
+        }
+        return next;
+      });
       setDecupatRecent(false);
-      setEroare("");
+      setEroare(
+        files.length > locuriLibere
+          ? `Au fost adăugate primele ${locuriLibere} fotografii (maximum ${MAX_IMAGINI}).`
+          : ""
+      );
     } catch (err) {
       setEroare(err.message);
     }
   }
 
+  function handleImagineUrlChange(val) {
+    if (decupeazaAI) return;
+    setDecupatRecent(false);
+    const trimmed = val.trim();
+    setImagini((prev) => {
+      if (prev.length === 0) {
+        return val ? [val] : [];
+      }
+      if (!prev[0].startsWith("data:")) {
+        if (!val) return prev.slice(1);
+        const rest = prev.slice(1).filter((u) => u.trim() !== trimmed);
+        return [val, ...rest];
+      }
+      if (!val) return prev;
+      if (prev.length >= MAX_IMAGINI) return prev;
+      if (trimmed && prev.some((u) => u.trim() === trimmed)) return prev;
+      return [val, ...prev];
+    });
+  }
+
+  function handleSetMainImage(idx) {
+    if (decupeazaAI || idx <= 0) return;
+    setImagini((prev) => {
+      if (idx >= prev.length) return prev;
+      return [prev[idx], ...prev.filter((_, i) => i !== idx)];
+    });
+    setDecupatRecent(false);
+  }
+
+  function handleRemoveImage(idx) {
+    if (decupeazaAI) return;
+    setImagini((prev) => prev.filter((_, i) => i !== idx));
+    if (idx === 0) setDecupatRecent(false);
+  }
+
   async function handleRemoveBgAI() {
-    if (!imagine.trim() || decupeazaAI) return;
+    const sursa = imaginePrincipala;
+    if (!sursa.trim() || decupeazaAI) return;
+    const runId = aiRunRef.current + 1;
+    aiRunRef.current = runId;
     setEroare("");
     setDecupeazaAI(true);
     setDecupatRecent(false);
     setStatusAI("Se pornește AI…");
     try {
-      const pngDecupat = await decupeazaObiectCuAI(imagine, setStatusAI);
-      setImagine(pngDecupat);
+      const pngDecupat = await decupeazaObiectCuAI(sursa, (msg) => {
+        if (aiRunRef.current === runId) {
+          setStatusAI(msg);
+        }
+      });
+      if (aiRunRef.current !== runId) return;
+      setImagini((prev) => {
+        const idx = prev.indexOf(sursa);
+        if (idx === -1) return prev;
+        const next = [...prev];
+        next[idx] = pngDecupat;
+        return next;
+      });
       setDecupatRecent(true);
     } catch (err) {
+      if (aiRunRef.current !== runId) return;
       setEroare(
         err?.message ||
           "Decuparea AI a eșuat. Încearcă să încarci poza din calculator."
       );
     } finally {
-      setDecupeazaAI(false);
-      setStatusAI("");
+      if (aiRunRef.current === runId) {
+        setDecupeazaAI(false);
+        setStatusAI("");
+      }
     }
   }
 
@@ -139,6 +334,19 @@ export default function ProdusForm({
     const t = titlu.trim();
     if (t === "") return "Titlul este obligatoriu.";
     if (t.length > TITLU_MAX) return `Titlul are maximum ${TITLU_MAX} de caractere.`;
+    if (eticheta === "Vanzare" && pretInput.trim() !== "") {
+      const pretVal = Number(pretInput);
+      if (Number.isNaN(pretVal) || pretVal < 0) {
+        return "Prețul trebuie să fie un număr pozitiv (cel puțin 0 RON).";
+      }
+    }
+    if (
+      eticheta === "Vanzare" &&
+      antiRisipaActiv &&
+      (!pretInput.trim() || Number(pretInput) <= 0)
+    ) {
+      return "Pentru Preț Dinamic Anti-Risipă, introdu un preț mai mare de 0 RON.";
+    }
     return "";
   }
 
@@ -168,6 +376,19 @@ export default function ProdusForm({
             ? `${numarPret} RON`
             : "0 RON";
 
+    const imaginiList = Array.from(
+      new Set(
+        imagini
+          .map((u) => (typeof u === "string" ? u.trim() : ""))
+          .filter(Boolean)
+      )
+    ).slice(0, MAX_IMAGINI);
+
+    const pastreazaStartLa =
+      Boolean(initial?.pretDinamic?.activ) &&
+      Boolean(initial?.pretDinamic?.startLa) &&
+      Number(initial?.pretDinamic?.pretInitial) === numarPret;
+
     const payload = {
       titlu: titlu.trim(),
       eticheta,
@@ -180,13 +401,30 @@ export default function ProdusForm({
         "Anunț publicat recent de un membru al comunității.",
       motivVanzare: motivVanzare.trim() || "-",
       zona: zona.trim() || "București",
-      imagine: imagine.trim() || null,
+      imagine: imaginiList[0] || null,
+      imagini: imaginiList,
+      pretDinamic:
+        antiRisipaActiv && eticheta === "Vanzare"
+          ? {
+              activ: true,
+              intervalZile: Number(intervalZile) || 7,
+              procentScadere: Number(procentScadere) || 10,
+              devineDonatie: Boolean(devineDonatie),
+              pretInitial: numarPret,
+              startLa: pastreazaStartLa
+                ? initial.pretDinamic.startLa
+                : new Date().toISOString(),
+            }
+          : null,
       ...(resetDupaSalvare ? { oferte: [] } : {}),
     };
 
     try {
       await submitHandler(payload);
       if (resetDupaSalvare) {
+        aiRunRef.current += 1;
+        setDecupeazaAI(false);
+        setStatusAI("");
         setTitlu(GOL.titlu);
         setEticheta(GOL.eticheta);
         setCategorieId(GOL.categorie_id);
@@ -195,10 +433,19 @@ export default function ProdusForm({
         setZona("");
         setDescriere("");
         setMotivVanzare("");
-        setImagine("");
+        setImagini([]);
+        setAntiRisipaActiv(false);
+        setIntervalZile(7);
+        setProcentScadere(10);
+        setDevineDonatie(false);
+        setDecupatRecent(false);
         setArataExtra(false);
         setPublicatRecent(true);
-        setTimeout(() => setPublicatRecent(false), 2200);
+        if (publicatTimerRef.current) clearTimeout(publicatTimerRef.current);
+        publicatTimerRef.current = setTimeout(() => {
+          setPublicatRecent(false);
+          publicatTimerRef.current = null;
+        }, 2200);
       }
     } catch (err) {
       setEroare(err.message);
@@ -305,6 +552,77 @@ export default function ProdusForm({
         </label>
       )}
 
+      {eticheta === "Vanzare" && (
+        <div className={styles.antiWasteBox}>
+          <label className={styles.antiWasteToggle}>
+            <input
+              type="checkbox"
+              checked={antiRisipaActiv}
+              onChange={(e) => setAntiRisipaActiv(e.target.checked)}
+              className={styles.antiWasteCheck}
+            />
+            <span className={styles.antiWasteText}>
+              <strong>Preț Dinamic Anti-Risipă</strong>
+              <span>
+                Scade treptat prețul dacă nu se vinde, ca să nu ajungă la gunoi
+              </span>
+            </span>
+          </label>
+
+          <AnimatePresence initial={false}>
+            {antiRisipaActiv && (
+              <motion.div
+                className={styles.antiWastePanel}
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.22, ease: EASE_EXPO }}
+              >
+                <div className={styles.antiWasteControls}>
+                  <label className={styles.antiWasteField}>
+                    <span>Interval scădere</span>
+                    <select
+                      className={styles.antiWasteSelect}
+                      value={intervalZile}
+                      onChange={(e) => setIntervalZile(Number(e.target.value))}
+                      aria-label="Interval scădere preț dinamic"
+                    >
+                      <option value={3}>La fiecare 3 zile</option>
+                      <option value={7}>La fiecare 7 zile</option>
+                      <option value={14}>La fiecare 14 zile</option>
+                    </select>
+                  </label>
+
+                  <label className={styles.antiWasteField}>
+                    <span>Procent scădere</span>
+                    <select
+                      className={styles.antiWasteSelect}
+                      value={procentScadere}
+                      onChange={(e) => setProcentScadere(Number(e.target.value))}
+                      aria-label="Procent scădere preț dinamic"
+                    >
+                      <option value={10}>−10%</option>
+                      <option value={15}>−15%</option>
+                      <option value={20}>−20%</option>
+                      <option value={25}>−25%</option>
+                    </select>
+                  </label>
+
+                  <label className={styles.antiWasteDonate}>
+                    <input
+                      type="checkbox"
+                      checked={devineDonatie}
+                      onChange={(e) => setDevineDonatie(e.target.checked)}
+                    />
+                    <span>Trece automat în Donație (Gratuit) după 3 scăderi</span>
+                  </label>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      )}
+
       <AnimatePresence initial={false}>
         {arataExtra && (
           <motion.div
@@ -332,68 +650,153 @@ export default function ProdusForm({
                   placeholder="Motiv (ex: Nu îl mai folosesc)"
                   aria-label="Motiv vânzare"
                 />
-                <div className={styles.imageInputGroup}>
-                  <input
-                    type="text"
-                    className={styles.extraInput}
-                    value={imagine.startsWith("data:") ? "" : imagine}
-                    onChange={(e) => setImagine(e.target.value)}
-                    placeholder={
-                      imagine.startsWith("data:")
-                        ? "Poză încărcată din calculator ✓"
-                        : "Link imagine sau încarcă din PC..."
-                    }
-                    aria-label="URL imagine"
-                  />
-                  <label className={styles.uploadBtn}>
+                <div className={styles.imageFieldWrap}>
+                  <div className={styles.imageInputGroup}>
                     <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleFileUpload}
-                      className={styles.hiddenFileInput}
-                    />
-                    <span>{imagine.startsWith("data:") ? "Schimbă" : "Încarcă poză"}</span>
-                  </label>
-                  {imagine.trim() && (
-                    <button
-                      type="button"
-                      className={
-                        decupatRecent
-                          ? `${styles.aiCutoutBtn} ${styles.aiCutoutDone}`
-                          : styles.aiCutoutBtn
+                      type="text"
+                      className={styles.extraInput}
+                      value={
+                        imaginePrincipala.startsWith("data:")
+                          ? ""
+                          : imaginePrincipala
                       }
-                      onClick={handleRemoveBgAI}
-                      disabled={decupeazaAI}
-                      title="Elimină fundalul cu AI pentru formă 3D exactă"
+                      onChange={(e) => handleImagineUrlChange(e.target.value)}
+                      disabled={
+                        decupeazaAI ||
+                        (imaginePrincipala.startsWith("data:") &&
+                          imagini.length >= MAX_IMAGINI)
+                      }
+                      placeholder={
+                        imaginePrincipala.startsWith("data:")
+                          ? imagini.length >= MAX_IMAGINI
+                            ? `${MAX_IMAGINI}/${MAX_IMAGINI} poze încărcate din calculator ✓`
+                            : imagini.length > 1
+                              ? `${imagini.length} poze încărcate din calculator ✓`
+                              : "Poză încărcată din calculator ✓"
+                          : "Link imagine sau încarcă din PC (max. 4)..."
+                      }
+                      aria-label="URL imagine"
+                    />
+                    <label
+                      className={
+                        imagini.length >= MAX_IMAGINI || decupeazaAI
+                          ? `${styles.uploadBtn} ${styles.uploadBtnDisabled}`
+                          : styles.uploadBtn
+                      }
                     >
-                      <IconSparkles size={13} />
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        disabled={imagini.length >= MAX_IMAGINI || decupeazaAI}
+                        onChange={handleFileUpload}
+                        className={styles.hiddenFileInput}
+                      />
                       <span>
-                        {decupeazaAI
-                          ? statusAI || "Se decupează…"
-                          : decupatRecent
-                            ? "Decupat AI ✓"
-                            : "Decupează AI"}
+                        {imagini.length >= MAX_IMAGINI
+                          ? `${MAX_IMAGINI}/${MAX_IMAGINI} poze`
+                          : imagini.length > 0
+                            ? "+ Poze"
+                            : "Încarcă poze"}
                       </span>
-                    </button>
-                  )}
-                  {imagine && (
-                    <button
-                      type="button"
-                      className={styles.clearImgBtn}
-                      onClick={() => {
-                        setImagine("");
-                        setDecupatRecent(false);
-                      }}
-                      title="Elimină poza"
-                      aria-label="Elimină poza"
-                    >
-                      ×
-                    </button>
+                    </label>
+                    {imaginePrincipala.trim() && (
+                      <button
+                        type="button"
+                        className={
+                          decupatRecent
+                            ? `${styles.aiCutoutBtn} ${styles.aiCutoutDone}`
+                            : styles.aiCutoutBtn
+                        }
+                        onClick={handleRemoveBgAI}
+                        disabled={decupeazaAI}
+                        title="Elimină fundalul cu AI pentru formă 3D exactă"
+                      >
+                        <IconSparkles size={13} />
+                        <span>
+                          {decupeazaAI
+                            ? statusAI || "Se decupează…"
+                            : decupatRecent
+                              ? "Decupat AI ✓"
+                              : "Decupează AI"}
+                        </span>
+                      </button>
+                    )}
+                    {imagini.length === 1 && (
+                      <button
+                        type="button"
+                        className={styles.clearImgBtn}
+                        onClick={() => handleRemoveImage(0)}
+                        disabled={decupeazaAI}
+                        title="Elimină poza"
+                        aria-label="Elimină poza"
+                      >
+                        ×
+                      </button>
+                    )}
+                  </div>
+
+                  {imagini.length >= 2 && (
+                    <div className={styles.thumbStripRow}>
+                      <div
+                        className={styles.thumbList}
+                        role="list"
+                        aria-label="Fotografii încărcate"
+                      >
+                        {imagini.map((url, idx) => (
+                          <div
+                            key={`${idx}-${url.slice(0, 32)}`}
+                            role="listitem"
+                            className={
+                              idx === 0
+                                ? `${styles.thumbItem} ${styles.thumbItemMain}`
+                                : styles.thumbItem
+                            }
+                          >
+                            <button
+                              type="button"
+                              className={styles.thumbSelectBtn}
+                              onClick={() => handleSetMainImage(idx)}
+                              disabled={decupeazaAI}
+                              title={
+                                idx === 0
+                                  ? "Fotografie principală"
+                                  : "Setează ca fotografie principală"
+                              }
+                              aria-label={
+                                idx === 0
+                                  ? "Fotografie principală"
+                                  : `Setează fotografia ${idx + 1} ca principală`
+                              }
+                            >
+                              <img
+                                src={url}
+                                alt=""
+                                className={styles.thumbImg}
+                              />
+                            </button>
+                            <button
+                              type="button"
+                              className={styles.thumbRemoveBtn}
+                              onClick={() => handleRemoveImage(idx)}
+                              disabled={decupeazaAI}
+                              title="Elimină fotografia"
+                              aria-label={`Elimină fotografia ${idx + 1}`}
+                            >
+                              ×
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                      <span className={styles.photoCounter}>
+                        {imagini.length}/{MAX_IMAGINI} poze
+                      </span>
+                    </div>
                   )}
                 </div>
                 <input
                   type="text"
-                  className={styles.extraInput}
+                  className={`${styles.extraInput} ${styles.fullWidthInput}`}
                   value={descriere}
                   onChange={(e) => setDescriere(e.target.value)}
                   placeholder="Scurtă descriere a produsului..."
@@ -403,9 +806,9 @@ export default function ProdusForm({
 
               <div className={styles.livePreview} aria-label="Previzualizare live anunț">
                 <div className={styles.previewImgWrap}>
-                  {imagine.trim() ? (
+                  {imaginePrincipala.trim() ? (
                     <img
-                      src={imagine.trim()}
+                      src={imaginePrincipala.trim()}
                       alt=""
                       className={styles.previewImg}
                     />
